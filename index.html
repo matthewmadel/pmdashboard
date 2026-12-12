@@ -186,6 +186,14 @@ html[data-theme="cream"] .fred-hover-dot       { stroke: #ffffff; }
   padding: 0 14px;
   border-right: 1px solid var(--border);
 }
+.header-tools-btn {
+  display: flex; align-items: center; gap: 6px; height: 100%;
+  padding: 0 14px; border-right: 1px solid var(--border);
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; color: var(--text3);
+  transition: color 0.12s, background 0.12s;
+}
+.header-tools-btn:hover { color: var(--amber); background: var(--amber-dim); }
+.header-tools-btn svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.6; }
 .btn-login {
   display: flex; align-items: center; gap: 8px;
   padding: 0 18px; height: 100%;
@@ -1251,6 +1259,10 @@ html[data-theme="cream"] .fred-hover-dot       { stroke: #ffffff; }
   <div id="header">
     <div class="header-logo">PM Dashboard<span class="header-logo-sub">portfolio intelligence</span></div>
     <div class="header-right">
+      <a class="header-tools-btn" href="tools-lab.html" title="Open each tool on its own, in isolation (standalone builds)">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        TOOLS LAB
+      </a>
       <div class="header-ts" id="header-ts">LIVE · —</div>
       <button id="theme-btn" onclick="themeNext()" title="Switch theme"
         style="height:100%;padding:0 14px;border-right:1px solid var(--border);display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.06em;transition:color .12s;"

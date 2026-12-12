@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stress Tester</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Cormorant+Garamond:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+  // ── Configuration ── the only lines to change when deploying this tool elsewhere.
+  window.TOOL_CONFIG = {
+    // Monthly index returns ({ as_of, benchmarks: [{ name, group, data: [{ d, r }] }] }),
+    // the same file Index Returns uses (built by index-returns/pipeline/convert_returns.py).
+    returnsUrl: '../../returns_data.json',
+  };
+</script>
+<link rel="stylesheet" href="stress-tester.css">
+</head>
+<body>
+<div class="tool-shell" id="page-stress-test">
+        <div class="page-header">
+          <div class="page-title-group">
+            <div class="page-title">Stress Tester <span class="page-title-badge">Tool</span></div>
+            <div class="page-subtitle">Historical scenario analysis · monthly index returns from Index Returns data</div>
+          </div>
+          <div class="page-controls"><button class="theme-btn" onclick="themeNext()" title="Switch theme"><span class="theme-dot"></span><span id="theme-label">DARK</span></button></div>
+        </div>
+
+        <div class="st-layout">
+
+          <!-- ── Left: Portfolio Builder ── -->
+          <div class="st-left">
+            <div class="st-left-inner">
+
+              <!-- Portfolio value -->
+              <div>
+                <div class="st-lbl">Portfolio Value</div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span style="font-family:var(--mono);font-size:12px;color:var(--text3)">$</span>
+                  <input class="mc-input" id="st-pv-input" type="number" value="1000000" min="1" style="width:130px;" oninput="stReRun()">
+                </div>
+              </div>
+
+              <!-- Positions -->
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                  <div class="st-lbl" style="margin-bottom:0">Positions</div>
+                  <span style="font-family:var(--mono);font-size:9px;" id="st-weight-total">0%</span>
+                </div>
+                <div id="st-positions-list" style="margin-bottom:8px;"></div>
+                <!-- Add row -->
+                <div style="display:flex;gap:5px;align-items:center;">
+                  <select id="st-add-index"
+                    style="flex:1;min-width:0;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:10px;padding:4px 6px;border-radius:4px;outline:none;">
+                    <option value="">— Select index —</option>
+                  </select>
+                  <input class="mc-input" id="st-add-weight" type="number" placeholder="Wt%" min="0" max="100" style="width:52px;" onkeydown="if(event.key==='Enter')stAddPosition()">
+                  <button class="mc-add-btn" onclick="stAddPosition()" style="width:auto;padding:5px 10px;border-style:solid;">+ Add</button>
+                </div>
+              </div>
+
+              <!-- Clear -->
+              <button class="mc-add-btn" onclick="stClearPositions()" style="color:var(--red);border-color:rgba(224,85,85,0.3);">✕ Clear Portfolio</button>
+
+            </div>
+          </div><!-- /st-left -->
+
+          <!-- ── Right: Scenarios + Results ── -->
+          <div class="st-right">
+
+            <!-- Scenario selector -->
+            <div class="st-scenario-strip">
+              <div class="st-lbl">Select Scenario</div>
+              <div class="st-scenario-grid" id="st-scenario-grid"></div>
+              <!-- Custom date inputs (shown only for custom scenario) -->
+              <div id="st-custom-row" style="display:none;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                <span style="font-family:var(--mono);font-size:9px;color:var(--text3)">From</span>
+                <input class="st-date-input" type="date" id="st-date-start">
+                <span style="font-family:var(--mono);font-size:9px;color:var(--text3)">To</span>
+                <input class="st-date-input" type="date" id="st-date-end">
+                <button class="corr-pill active" style="padding:4px 12px;" onclick="stRunCustom()">Run</button>
+              </div>
+            </div>
+
+            <!-- Results area -->
+            <div class="st-results-wrap" id="st-results-wrap">
+              <div class="st-hint" id="st-hint">
+                <svg viewBox="0 0 24 24" width="30" height="30" stroke="currentColor" fill="none" stroke-width="1.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                <div>Select a scenario and add positions to run</div>
+              </div>
+            </div>
+
+          </div><!-- /st-right -->
+
+        </div><!-- /st-layout -->
+</div>
+<script src="stress-tester.js"></script>
+</body>
+</html>

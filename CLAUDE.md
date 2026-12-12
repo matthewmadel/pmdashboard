@@ -20,6 +20,14 @@ The entire application lives in two files:
 - **`index.html`** (~11 000 lines) — all HTML structure, CSS, and JavaScript in one file. CSS is in `<style>` blocks in `<head>`; JS is in `<script>` blocks at the bottom of `<body>`.
 - **`chart-style.js`** — shared chart library loaded before `index.html`'s inline script. Exposes `drawLineChart()`, `drawBarChart()`, `drawHeatmap()`, and the `CHART` config object.
 
+### Standalone carve-out (`standalone/`) and Tools Lab (`tools-lab.html`)
+
+`standalone/` holds a **second, independent copy** of four tools, each a self-contained folder (own `index.html` / CSS / JS, no shared files) intended for transfer to another org: `fred-econ-data/` (all Macro/FRED series pages + Yield Curve Visualizer), `stress-tester/`, `index-returns/`, `benchmark-builder/`. Data paths are set per tool in a `window.TOOL_CONFIG` block in its `index.html` (defaults point at `../../economic_data.json` / `../../returns_data.json` in this repo). `standalone/README.md` documents config, data pipelines and browser storage.
+
+- These copies do **not** sync with `index.html`. A fix to one of these tools in the dashboard must be repeated in its `standalone/` folder (and vice versa).
+- Benchmark Builder → Stress Tester hand-off in the standalone build goes through localStorage key `st_handoff_positions`.
+- `tools-lab.html` is the test harness (dashboard only, not part of the carve-out): it loads each standalone tool in an isolated iframe. It's reached from the **TOOLS LAB** header button and requires the same `pm_auth` session flag as the dashboard.
+
 ### Page Router
 
 Navigation is a single-page app with no URL changes. Pages are `.section-page` divs that are shown/hidden with `.active`:

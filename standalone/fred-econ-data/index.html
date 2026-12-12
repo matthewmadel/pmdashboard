@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FRED Econ Data</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Cormorant+Garamond:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+  // ── Configuration ── the only lines to change when deploying this tool elsewhere.
+  window.TOOL_CONFIG = {
+    // FRED series store produced by pipeline/fred_fetch.py ({ series: { ID: [{date, value}] } }).
+    dataUrl: '../../economic_data.json',
+  };
+</script>
+<link rel="stylesheet" href="fred.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div id="header">
+    <div class="header-logo">FRED Econ Data<span>macro indicators</span></div>
+    <div class="header-right">
+      <button class="theme-btn" onclick="themeNext()" title="Switch theme"><span class="theme-dot"></span><span id="theme-label">DARK</span></button>
+    </div>
+  </div>
+
+  <div id="body">
+
+    <!-- SERIES NAVIGATION -->
+    <nav id="nav">
+      <div id="nav-search-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input id="nav-search" type="text" placeholder="Search series…" oninput="filterNav(this.value)">
+      </div>
+      <div id="nav-list">
+            <div class="nav-sub-group" id="nsg-yields">
+              <div class="nav-sub-header" onclick="toggleSubGroup('nsg-yields')">
+                <span class="nav-section-emoji">📈</span>Yields &amp; Curve<span class="nav-sub-arrow">▼</span>
+              </div>
+              <div class="nav-sub-items">
+                <div class="nav-item" onclick="showFredPage('yc')" data-label="Yield Curve Visualizer" data-series="__yc__">
+                  <div class="nav-dot"></div>Yield Curve Visualizer<span class="nav-item-badge">CURVE</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','FEDFUNDS')" data-label="Fed Funds Rate" data-series="FEDFUNDS">
+                  <div class="nav-dot"></div>Fed Funds Rate<span class="nav-item-badge">FEDFUNDS</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','DTB3')" data-label="3M Treasury" data-series="DTB3">
+                  <div class="nav-dot"></div>3M Treasury<span class="nav-item-badge">DTB3</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','DGS2')" data-label="2Y Treasury" data-series="DGS2">
+                  <div class="nav-dot"></div>2Y Treasury<span class="nav-item-badge">DGS2</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','DGS5')" data-label="5Y Treasury" data-series="DGS5">
+                  <div class="nav-dot"></div>5Y Treasury<span class="nav-item-badge">DGS5</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','DGS10')" data-label="10Y Treasury" data-series="DGS10">
+                  <div class="nav-dot"></div>10Y Treasury<span class="nav-item-badge">DGS10</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','DGS30')" data-label="30Y Treasury" data-series="DGS30">
+                  <div class="nav-dot"></div>30Y Treasury<span class="nav-item-badge">DGS30</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','T10Y2Y')" data-label="10Y-2Y Spread" data-series="T10Y2Y">
+                  <div class="nav-dot"></div>10Y–2Y Spread<span class="nav-item-badge">T10Y2Y</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','T10Y3M')" data-label="10Y-3M Spread" data-series="T10Y3M">
+                  <div class="nav-dot"></div>10Y–3M Spread<span class="nav-item-badge">T10Y3M</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','SOFR')" data-label="SOFR" data-series="SOFR">
+                  <div class="nav-dot"></div>SOFR<span class="nav-item-badge">SOFR</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','SOFR30DAYAVG')" data-label="SOFR 30-Day Avg" data-series="SOFR30DAYAVG">
+                  <div class="nav-dot"></div>SOFR 30-Day Avg<span class="nav-item-badge">S30D</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','SOFR90DAYAVG')" data-label="SOFR 90-Day Avg" data-series="SOFR90DAYAVG">
+                  <div class="nav-dot"></div>SOFR 90-Day Avg<span class="nav-item-badge">S90D</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','SOFR180DAYAVG')" data-label="SOFR 180-Day Avg" data-series="SOFR180DAYAVG">
+                  <div class="nav-dot"></div>SOFR 180-Day Avg<span class="nav-item-badge">S180D</span>
+                </div>
+                <div class="nav-cb-label">Real Yields (TIPS)</div>
+                <div class="nav-item" onclick="showFredPage('series','DFII2')" data-label="2Y Real Yield" data-series="DFII2"><div class="nav-dot"></div>2Y Real Yield<span class="nav-item-badge">DFII2</span></div>
+                <div class="nav-item" onclick="showFredPage('series','DFII5')" data-label="5Y Real Yield" data-series="DFII5"><div class="nav-dot"></div>5Y Real Yield<span class="nav-item-badge">DFII5</span></div>
+                <div class="nav-item" onclick="showFredPage('series','DFII10')" data-label="10Y Real Yield" data-series="DFII10"><div class="nav-dot"></div>10Y Real Yield<span class="nav-item-badge">DFII10</span></div>
+                <div class="nav-item" onclick="showFredPage('series','DFII30')" data-label="30Y Real Yield" data-series="DFII30"><div class="nav-dot"></div>30Y Real Yield<span class="nav-item-badge">DFII30</span></div>
+                <div class="nav-item" onclick="showFredPage('series','T5YIFR')" data-label="5Y5Y Forward Inflation" data-series="T5YIFR"><div class="nav-dot"></div>5Y5Y Forward Inflation<span class="nav-item-badge">T5YIFR</span></div>
+              </div>
+            </div>
+
+            <!-- ── Central Banks ── -->
+            <div class="nav-sub-group collapsed" id="nsg-cb">
+              <div class="nav-sub-header" onclick="toggleSubGroup('nsg-cb')">
+                <span class="nav-section-emoji">🏦</span>Central Banks<span class="nav-sub-arrow">▼</span>
+              </div>
+              <div class="nav-sub-items">
+                <div class="nav-cb-label">U.S. Federal Reserve</div>
+                <div class="nav-item" onclick="showFredPage('series','WALCL')" data-label="Fed Balance Sheet" data-series="WALCL">
+                  <div class="nav-dot"></div>Balance Sheet (WALCL)<span class="nav-item-badge">WALCL</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','M2SL')" data-label="M2 Money Supply" data-series="M2SL">
+                  <div class="nav-dot"></div>M2 Money Supply<span class="nav-item-badge">M2SL</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','M2V')" data-label="M2 Velocity" data-series="M2V">
+                  <div class="nav-dot"></div>M2 Velocity<span class="nav-item-badge">M2V</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','WRESBAL')" data-label="Bank Reserves" data-series="WRESBAL">
+                  <div class="nav-dot"></div>Bank Reserves<span class="nav-item-badge">WRESBAL</span>
+                </div>
+                <div class="nav-item" onclick="showFredPage('series','RRPONTSYD')" data-label="Reverse Repo" data-series="RRPONTSYD">
+                  <div class="nav-dot"></div>Reverse Repo (RRP)<span class="nav-item-badge">RRPONTSYD</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- ── Economic Indicators ── -->
+            <div class="nav-sub-group collapsed" id="nsg-econ">
+              <div class="nav-sub-header" onclick="toggleSubGroup('nsg-econ')">
+                <span class="nav-section-emoji">📊</span>Economic Indicators<span class="nav-sub-arrow">▼</span>
+              </div>
+              <div class="nav-sub-items">
+
+                <!-- Economic Activity & Growth -->
+                <div class="nav-sub-group collapsed" id="nsg-growth">
+                  <div class="nav-sub-header" style="padding-left:34px;font-size:8.5px;" onclick="toggleSubGroup('nsg-growth')">
+                    Economic Activity &amp; Growth<span class="nav-sub-arrow">▼</span>
+                  </div>
+                  <div class="nav-sub-items" style="">
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','GDPC1')" data-label="Real GDP" data-series="GDPC1"><div class="nav-dot"></div>Real GDP<span class="nav-item-badge">GDPC1</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','A191RL1Q225SBEA')" data-label="GDP Growth QoQ" data-series="A191RL1Q225SBEA"><div class="nav-dot"></div>GDP Growth QoQ<span class="nav-item-badge">GDPGR</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','NAPM')" data-label="ISM Manufacturing PMI" data-series="NAPM"><div class="nav-dot"></div>ISM Manufacturing PMI<span class="nav-item-badge">ISM MFG</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','NMFCI')" data-label="ISM Services PMI" data-series="NMFCI"><div class="nav-dot"></div>ISM Services PMI<span class="nav-item-badge">ISM SVC</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','INDPRO')" data-label="Industrial Production" data-series="INDPRO"><div class="nav-dot"></div>Industrial Production<span class="nav-item-badge">INDPRO</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','TCU')" data-label="Capacity Utilization" data-series="TCU"><div class="nav-dot"></div>Capacity Utilization<span class="nav-item-badge">TCU</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','RSXFS')" data-label="Retail Sales" data-series="RSXFS"><div class="nav-dot"></div>Retail Sales<span class="nav-item-badge">RSXFS</span></div>
+                  </div>
+                </div>
+
+                <!-- Inflation -->
+                <div class="nav-sub-group collapsed" id="nsg-inflation">
+                  <div class="nav-sub-header" style="padding-left:34px;font-size:8.5px;" onclick="toggleSubGroup('nsg-inflation')">
+                    Inflation<span class="nav-sub-arrow">▼</span>
+                  </div>
+                  <div class="nav-sub-items">
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','CPIAUCSL')" data-label="CPI All Items" data-series="CPIAUCSL"><div class="nav-dot"></div>CPI – All Items<span class="nav-item-badge">CPI</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','CPILFESL')" data-label="CPI Core" data-series="CPILFESL"><div class="nav-dot"></div>CPI – Core<span class="nav-item-badge">CORE</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','PCEPI')" data-label="PCE" data-series="PCEPI"><div class="nav-dot"></div>PCE<span class="nav-item-badge">PCEPI</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','PCEPILFE')" data-label="Core PCE" data-series="PCEPILFE"><div class="nav-dot"></div>Core PCE<span class="nav-item-badge">PCEPILFE</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','PPIFID')" data-label="PPI Final Demand" data-series="PPIFID"><div class="nav-dot"></div>PPI – Final Demand<span class="nav-item-badge">PPIFID</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','T5YIE')" data-label="5Y Breakeven" data-series="T5YIE"><div class="nav-dot"></div>5Y Breakeven<span class="nav-item-badge">T5YIE</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','T10YIE')" data-label="10Y Breakeven" data-series="T10YIE"><div class="nav-dot"></div>10Y Breakeven<span class="nav-item-badge">T10YIE</span></div>
+                  </div>
+                </div>
+
+                <!-- Labor Market -->
+                <div class="nav-sub-group collapsed" id="nsg-labor">
+                  <div class="nav-sub-header" style="padding-left:34px;font-size:8.5px;" onclick="toggleSubGroup('nsg-labor')">
+                    Labor Market<span class="nav-sub-arrow">▼</span>
+                  </div>
+                  <div class="nav-sub-items">
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','UNRATE')" data-label="Unemployment Rate" data-series="UNRATE"><div class="nav-dot"></div>Unemployment Rate (U-3)<span class="nav-item-badge">UNRATE</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','U6RATE')" data-label="U-6 Unemployment Rate" data-series="U6RATE"><div class="nav-dot"></div>U-6 Unemployment Rate<span class="nav-item-badge">U6RATE</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','SAHMREALTIME')" data-label="Sahm Rule Indicator" data-series="SAHMREALTIME"><div class="nav-dot"></div>Sahm Rule Indicator<span class="nav-item-badge">SAHM</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','PAYEMS')" data-label="Nonfarm Payrolls" data-series="PAYEMS"><div class="nav-dot"></div>Nonfarm Payrolls<span class="nav-item-badge">PAYEMS</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','CIVPART')" data-label="Labor Force Participation" data-series="CIVPART"><div class="nav-dot"></div>Labor Force Part.<span class="nav-item-badge">CIVPART</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','ICSA')" data-label="Initial Jobless Claims" data-series="ICSA"><div class="nav-dot"></div>Initial Claims<span class="nav-item-badge">ICSA</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','CCSA')" data-label="Continuing Claims" data-series="CCSA"><div class="nav-dot"></div>Continuing Claims<span class="nav-item-badge">CCSA</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','JTSJOL')" data-label="JOLTS Job Openings" data-series="JTSJOL"><div class="nav-dot"></div>JOLTS Openings<span class="nav-item-badge">JOLTS</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','JTSQUR')" data-label="JOLTS Quit Rate" data-series="JTSQUR"><div class="nav-dot"></div>JOLTS Quit Rate<span class="nav-item-badge">QUITS</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','CES0500000003')" data-label="Avg Hourly Earnings" data-series="CES0500000003"><div class="nav-dot"></div>Avg Hourly Earnings<span class="nav-item-badge">AHEYOY</span></div>
+                  </div>
+                </div>
+
+                <!-- Housing -->
+                <div class="nav-sub-group collapsed" id="nsg-housing">
+                  <div class="nav-sub-header" style="padding-left:34px;font-size:8.5px;" onclick="toggleSubGroup('nsg-housing')">
+                    Housing<span class="nav-sub-arrow">▼</span>
+                  </div>
+                  <div class="nav-sub-items">
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','HOUST')" data-label="Housing Starts" data-series="HOUST"><div class="nav-dot"></div>Housing Starts<span class="nav-item-badge">HOUST</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','PERMIT')" data-label="Building Permits" data-series="PERMIT"><div class="nav-dot"></div>Building Permits<span class="nav-item-badge">PERMIT</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','HSN1F')" data-label="New Home Sales" data-series="HSN1F"><div class="nav-dot"></div>New Home Sales<span class="nav-item-badge">HSN1F</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','EXHOSLUSM495S')" data-label="Existing Home Sales" data-series="EXHOSLUSM495S"><div class="nav-dot"></div>Existing Home Sales<span class="nav-item-badge">EXHSLS</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','CSUSHPISA')" data-label="Case-Shiller HPI" data-series="CSUSHPISA"><div class="nav-dot"></div>Case-Shiller HPI<span class="nav-item-badge">CSHPI</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','MORTGAGE30US')" data-label="30Y Mortgage Rate" data-series="MORTGAGE30US"><div class="nav-dot"></div>30Y Mortgage Rate<span class="nav-item-badge">MTG30</span></div>
+                  </div>
+                </div>
+
+                <!-- Credit & Financial Conditions -->
+                <div class="nav-sub-group collapsed" id="nsg-credit">
+                  <div class="nav-sub-header" style="padding-left:34px;font-size:8.5px;" onclick="toggleSubGroup('nsg-credit')">
+                    Credit &amp; Financial Conditions<span class="nav-sub-arrow">▼</span>
+                  </div>
+                  <div class="nav-sub-items">
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','NFCI')" data-label="Chicago Fed NFCI" data-series="NFCI"><div class="nav-dot"></div>Chicago Fed NFCI<span class="nav-item-badge">NFCI</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','BAMLH0A0HYM2')" data-label="HY Credit Spread" data-series="BAMLH0A0HYM2"><div class="nav-dot"></div>HY Credit Spread<span class="nav-item-badge">HYSPR</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','BAMLC0A0CM')" data-label="IG Credit Spread" data-series="BAMLC0A0CM"><div class="nav-dot"></div>IG Credit Spread<span class="nav-item-badge">IGSPR</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','DRTSCILM')" data-label="Sr. Loan Officer Survey" data-series="DRTSCILM"><div class="nav-dot"></div>Sr. Loan Officer Survey<span class="nav-item-badge">SLOOS</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','TOTCI')" data-label="C&I Loans" data-series="TOTCI"><div class="nav-dot"></div>C&amp;I Loans<span class="nav-item-badge">TOTCI</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','TOTALSL')" data-label="Consumer Credit" data-series="TOTALSL"><div class="nav-dot"></div>Consumer Credit<span class="nav-item-badge">CONSC</span></div>
+                  </div>
+                </div>
+
+                <!-- Global & Trade -->
+                <div class="nav-sub-group collapsed" id="nsg-global">
+                  <div class="nav-sub-header" style="padding-left:34px;font-size:8.5px;" onclick="toggleSubGroup('nsg-global')">
+                    Global &amp; Trade<span class="nav-sub-arrow">▼</span>
+                  </div>
+                  <div class="nav-sub-items">
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','DTWEXBGS')" data-label="USD Index" data-series="DTWEXBGS"><div class="nav-dot"></div>USD Index (DXY)<span class="nav-item-badge">DXY</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','BOPGSTB')" data-label="Trade Balance" data-series="BOPGSTB"><div class="nav-dot"></div>Trade Balance<span class="nav-item-badge">TRADBAL</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','NETFI')" data-label="Current Account" data-series="NETFI"><div class="nav-dot"></div>Current Account<span class="nav-item-badge">CURRACCT</span></div>
+                  </div>
+                </div>
+
+                <!-- Commodities & Energy -->
+                <div class="nav-sub-group collapsed" id="nsg-energy">
+                  <div class="nav-sub-header" style="padding-left:34px;font-size:8.5px;" onclick="toggleSubGroup('nsg-energy')">
+                    Commodities &amp; Energy<span class="nav-sub-arrow">▼</span>
+                  </div>
+                  <div class="nav-sub-items">
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','DCOILWTICO')" data-label="WTI Crude Oil" data-series="DCOILWTICO"><div class="nav-dot"></div>WTI Crude Oil<span class="nav-item-badge">WTI</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','DHHNGSP')" data-label="Natural Gas" data-series="DHHNGSP"><div class="nav-dot"></div>Natural Gas<span class="nav-item-badge">NATGAS</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','PPIACO')" data-label="Commodity PPI" data-series="PPIACO"><div class="nav-dot"></div>Commodity PPI<span class="nav-item-badge">PPIACO</span></div>
+                  </div>
+                </div>
+
+                <!-- Market & Sentiment -->
+                <div class="nav-sub-group collapsed" id="nsg-sentiment">
+                  <div class="nav-sub-header" style="padding-left:34px;font-size:8.5px;" onclick="toggleSubGroup('nsg-sentiment')">
+                    Market &amp; Sentiment<span class="nav-sub-arrow">▼</span>
+                  </div>
+                  <div class="nav-sub-items">
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','VIXCLS')" data-label="VIX" data-series="VIXCLS"><div class="nav-dot"></div>VIX<span class="nav-item-badge">VIX</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','UMCSENT')" data-label="Consumer Sentiment" data-series="UMCSENT"><div class="nav-dot"></div>Consumer Sentiment<span class="nav-item-badge">UMCSENT</span></div>
+                    <div class="nav-item" style="padding-left:40px" onclick="showFredPage('series','USSLIND')" data-label="Conference Board LEI" data-series="USSLIND"><div class="nav-dot"></div>Conf. Board LEI<span class="nav-item-badge">LEI</span></div>
+                  </div>
+                </div>
+
+              </div><!-- /nsg-econ sub-items -->
+            </div><!-- /nsg-econ -->
+      </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main id="main">
+      <!-- ════════════════════════════════════════
+           PAGE: FRED SERIES CHART
+      ════════════════════════════════════════ -->
+      <div class="section-page" id="page-fred-series">
+        <div class="page-header" id="fred-page-header">
+          <div class="page-title-group">
+            <div class="page-title" id="fred-page-title">FRED Indicators <span class="page-title-badge">FRED API</span></div>
+            <div class="page-subtitle" id="fred-page-subtitle">Select a series from the left navigation</div>
+          </div>
+        </div>
+        <div class="fred-main" id="fred-main" style="flex:1;min-height:0;">
+          <div class="fred-state-msg"><div class="fred-spinner"></div><span>Loading data…</span></div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════
+           PAGE: YIELD CURVE
+      ════════════════════════════════════════ -->
+      <div class="section-page" id="page-fred-yc" style="overflow:hidden;">
+        <!-- injected by renderMacroYieldCurve() -->
+        <div class="fred-state-msg" style="flex:1"><div class="fred-spinner"></div><span>Loading yield curve…</span></div>
+      </div>
+    </main>
+
+  </div>
+</div>
+<script src="fred.js"></script>
+</body>
+</html>

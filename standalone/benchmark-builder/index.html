@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Benchmark Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Cormorant+Garamond:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+  // ── Configuration ── the only lines to change when deploying this tool elsewhere.
+  window.TOOL_CONFIG = {
+    // Monthly index returns ({ as_of, benchmarks: [{ name, group, data: [{ d, r }] }] }),
+    // the same file Index Returns uses (built by index-returns/pipeline/convert_returns.py).
+    returnsUrl: '../../returns_data.json',
+    // Where the "→ Stress Tester" button sends the blend. Remove or set to null if the
+    // Stress Tester is not deployed next to this tool.
+    stressTesterUrl: '../stress-tester/index.html',
+  };
+</script>
+<link rel="stylesheet" href="benchmark-builder.css">
+</head>
+<body>
+<div class="tool-shell" id="page-benchmark-builder">
+        <div class="page-header">
+          <div class="page-title-group">
+            <div class="page-title">Benchmark Builder <span class="page-title-badge">Custom</span></div>
+            <div class="page-subtitle">Blend any indices from Index Returns · weights must sum to 100%</div>
+          </div>
+          <div class="page-controls"><button class="theme-btn" onclick="themeNext()" title="Switch theme"><span class="theme-dot"></span><span id="theme-label">DARK</span></button></div>
+        </div>
+        <div class="page-body" style="flex-direction:column;overflow:hidden;">
+
+          <!-- Saved benchmark selector -->
+          <div id="bb-pills" style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 0 14px;flex-shrink:0;align-items:center;"></div>
+
+          <!-- Editor + Results stacked, scrollable together -->
+          <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:0;">
+
+            <!-- Composition editor -->
+            <div style="flex-shrink:0;border:1px solid var(--border);border-radius:6px;padding:14px 16px;margin-bottom:14px;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+                <label style="font-family:var(--mono);font-size:10px;color:var(--text3)">Name</label>
+                <input id="bb-name" type="text" maxlength="60"
+                  style="flex:1;min-width:160px;max-width:320px;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:4px 8px;border-radius:4px;outline:none;">
+                <span id="bb-weight-total" style="font-family:var(--mono);font-size:11px;margin-left:auto;"></span>
+              </div>
+              <table style="width:100%;border-collapse:collapse;" id="bb-editor-table">
+                <thead>
+                  <tr style="border-bottom:1px solid var(--border);">
+                    <th style="text-align:left;font-family:var(--mono);font-size:9px;color:var(--text3);padding:0 0 6px;font-weight:400;">INDEX</th>
+                    <th style="text-align:right;font-family:var(--mono);font-size:9px;color:var(--text3);padding:0 0 6px;font-weight:400;width:90px;">WEIGHT %</th>
+                    <th style="width:28px;"></th>
+                  </tr>
+                </thead>
+                <tbody id="bb-editor-body"></tbody>
+              </table>
+              <!-- Period indicator (shows which period is being edited in multi-period mode) -->
+              <div id="bb-period-label" style="display:none;font-family:var(--mono);font-size:9px;color:var(--amber);margin-bottom:6px;"></div>
+
+              <div style="display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                <button onclick="bbAddComponent()"
+                  style="background:transparent;border:1px solid var(--border);color:var(--text3);padding:3px 10px;border-radius:4px;font-family:var(--mono);font-size:10px;cursor:pointer;">+ Add Index</button>
+                <button onclick="bbAddPeriodBreak()"
+                  style="background:transparent;border:1px solid var(--border);color:var(--text3);padding:3px 10px;border-radius:4px;font-family:var(--mono);font-size:10px;cursor:pointer;">+ Add Period Break</button>
+                <div style="margin-left:auto;display:flex;gap:8px;">
+                  <button onclick="bbCalculate()"
+                    style="background:var(--amber);color:#000;border:none;padding:4px 14px;border-radius:4px;font-family:var(--mono);font-size:11px;font-weight:600;cursor:pointer;">Calculate</button>
+                  <button onclick="bbSave()"
+                    style="background:transparent;border:1px solid var(--amber);color:var(--amber);padding:4px 12px;border-radius:4px;font-family:var(--mono);font-size:11px;cursor:pointer;">Save</button>
+                  <button onclick="bbDeleteActive()" id="bb-delete-btn"
+                    style="background:transparent;border:1px solid var(--border);color:var(--text3);padding:4px 12px;border-radius:4px;font-family:var(--mono);font-size:11px;cursor:pointer;">Delete</button>
+                </div>
+              </div>
+
+              <!-- Prior periods list (shown in multi-period mode) -->
+              <div id="bb-periods-list" style="display:none;margin-top:12px;border-top:1px solid var(--border);padding-top:10px;"></div>
+            </div>
+
+            <!-- Results -->
+            <div style="flex-shrink:0;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+                <div id="bb-result-pills" style="display:flex;gap:6px;">
+                  <div class="pill active" onclick="bbResultTab('trailing',this)">Trailing Returns</div>
+                  <div class="pill" onclick="bbResultTab('calendar',this)">Calendar Year</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;margin-left:auto;">
+                  <label style="font-family:var(--mono);font-size:10px;color:var(--text3)">As of</label>
+                  <input type="date" id="bb-asof"
+                    style="background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:4px;outline:none;"
+                    onchange="bbRenderResults()">
+                  <button onclick="bbPushToStressTester()"
+                    style="background:transparent;border:1px solid var(--border);color:var(--text2);padding:3px 10px;border-radius:4px;font-family:var(--mono);font-size:10px;cursor:pointer;">→ Stress Tester</button>
+                </div>
+              </div>
+              <div id="bb-panel-trailing">
+                <div class="data-table-wrap" style="overflow-x:auto;">
+                  <table class="data-table" style="min-width:1020px;">
+                    <thead><tr>
+                      <th style="text-align:left;min-width:170px">Benchmark</th>
+                      <th>1M</th><th>QTD</th><th>YTD</th><th>1Y</th>
+                      <th>3Y (ann.)</th><th>5Y (ann.)</th><th>10Y (ann.)</th><th>20Y (ann.)</th><th>30Y (ann.)</th><th>ITD (ann.)</th>
+                    </tr></thead>
+                    <tbody id="bb-trailing-tbody"></tbody>
+                  </table>
+                </div>
+                <div class="br-footnote">Periods >1Y annualized. NA = insufficient history. Monthly returns only.</div>
+              </div>
+              <div id="bb-panel-calendar" style="display:none;">
+                <div class="data-table-wrap" style="overflow-x:auto;" id="bb-calendar-wrap"></div>
+                <div class="br-footnote">Calendar year returns. Current year partial. Color intensity reflects magnitude.</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+</div>
+<script src="benchmark-builder.js"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Index Returns</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Cormorant+Garamond:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+  // ── Configuration ── the only lines to change when deploying this tool elsewhere.
+  window.TOOL_CONFIG = {
+    // Monthly index returns ({ as_of, benchmarks: [{ name, group, data: [{ d, r }] }] }),
+    // built from Returns.csv by pipeline/convert_returns.py.
+    returnsUrl: '../../returns_data.json',
+  };
+</script>
+<link rel="stylesheet" href="index-returns.css">
+</head>
+<body>
+<div class="tool-shell" id="page-benchmark-returns">
+        <div class="page-header">
+          <div class="page-title-group">
+            <div class="page-title">Index Returns <span class="page-title-badge">Monthly</span></div>
+            <div class="page-subtitle" id="br-subtitle">26 benchmarks · loading…</div>
+          </div>
+          <div class="page-controls" style="display:flex;align-items:center;gap:12px;">
+            <button class="theme-btn" onclick="themeNext()" title="Switch theme"><span class="theme-dot"></span><span id="theme-label">DARK</span></button>
+            <button class="fred-export-btn" onclick="brExportAllCSV()" style="white-space:nowrap;">Export All Series ↓</button>
+            <div class="pill-group" id="br-tab-pills">
+              <div class="pill active" onclick="brTab('trailing',this)">Trailing Returns</div>
+              <div class="pill" onclick="brTab('calendar',this)">Calendar Year</div>
+              <div class="pill" onclick="brTab('custom',this)">Custom Period</div>
+            </div>
+          </div>
+        </div>
+        <div class="page-body" style="flex-direction:column;overflow:hidden;">
+
+          <!-- Trailing Returns Panel -->
+          <div id="br-panel-trailing" class="br-panel">
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 0 14px;flex-shrink:0;">
+              <label style="font-family:var(--mono);font-size:10px;color:var(--text3)">As of</label>
+              <input type="date" id="br-trailing-asof"
+                style="background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:4px 8px;border-radius:4px;outline:none;"
+                onchange="brRenderTrailing()">
+              <button onclick="document.getElementById('br-trailing-asof').value=brData?.as_of||'';brRenderTrailing();"
+                style="background:transparent;border:1px solid var(--border);color:var(--text3);padding:3px 10px;border-radius:4px;font-family:var(--mono);font-size:10px;cursor:pointer;">Reset</button>
+            </div>
+            <div class="data-table-wrap" style="overflow-x:auto;flex:1;">
+              <table class="data-table" style="min-width:1020px;">
+                <thead>
+                  <tr>
+                    <th style="text-align:left;min-width:170px">Benchmark</th>
+                    <th>1M</th><th>QTD</th><th>YTD</th><th>1Y</th>
+                    <th>3Y (ann.)</th><th>5Y (ann.)</th><th>10Y (ann.)</th><th>20Y (ann.)</th><th>30Y (ann.)</th><th>ITD (ann.)</th>
+                    <th style="color:var(--text3)">Inception</th>
+                  </tr>
+                </thead>
+                <tbody id="br-trailing-tbody"></tbody>
+              </table>
+            </div>
+            <div class="br-footnote">Periods &gt;1Y annualized. NA = insufficient history. All calculations based on monthly returns only. Returns sourced from index providers.</div>
+          </div>
+
+          <!-- Calendar Year Panel -->
+          <div id="br-panel-calendar" class="br-panel" style="display:none;">
+            <div class="data-table-wrap" style="overflow-x:auto;flex:1;" id="br-calendar-wrap"></div>
+            <div class="br-footnote">Current year is partial (YTD through as-of date). Color intensity reflects return magnitude. * = partial year.</div>
+          </div>
+
+          <!-- Custom Period Panel -->
+          <div id="br-panel-custom" class="br-panel" style="display:none;">
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 0 14px;flex-shrink:0;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <label style="font-family:var(--mono);font-size:10px;color:var(--text3)">From</label>
+                <input type="date" id="br-custom-start" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:4px 8px;border-radius:4px;outline:none;">
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <label style="font-family:var(--mono);font-size:10px;color:var(--text3)">To</label>
+                <input type="date" id="br-custom-end" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:4px 8px;border-radius:4px;outline:none;">
+              </div>
+              <button onclick="brRenderCustom()" style="background:var(--amber);color:#000;border:none;padding:4px 14px;border-radius:4px;font-family:var(--mono);font-size:11px;font-weight:600;cursor:pointer;">Apply</button>
+              <span id="br-custom-meta" style="font-family:var(--mono);font-size:10px;color:var(--text3)"></span>
+            </div>
+            <div class="data-table-wrap" style="overflow-x:auto;flex:1;">
+              <table class="data-table" style="min-width:320px;">
+                <thead><tr id="br-custom-thead">
+                  <th style="text-align:left;min-width:170px">Benchmark</th>
+                  <th>Period Return</th>
+                </tr></thead>
+                <tbody id="br-custom-tbody"></tbody>
+              </table>
+            </div>
+            <div class="br-footnote">Returns &gt;1Y annualized based on actual months. NA = benchmark has no data covering the full selected period.</div>
+          </div>
+
+        </div>
+</div>
+<script src="index-returns.js"></script>
+</body>
+</html>
