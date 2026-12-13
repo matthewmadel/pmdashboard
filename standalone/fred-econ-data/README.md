@@ -15,6 +15,7 @@ Interactive charts for 67 FRED macroeconomic series, plus a US Treasury Yield Cu
 | `fred.css` | Styles: design tokens, tool styles, app shell |
 | `fred.js` | Data loading, calculations, charts |
 | `vendor/d3.v7.8.5.min.js` | d3 (bundled, so no CDN access is needed) |
+| `vendor/fonts/` | Montserrat and Playfair Display (SIL Open Font License; licence texts included) |
 | `data/economic_data.json` | FRED series store |
 | `pipeline/fred_fetch.py` | Refreshes `data/economic_data.json` from the FRED API |
 | `pipeline/update_fred_data.example.yml` | Optional scheduled GitHub Action for the refresh |
@@ -39,4 +40,6 @@ A free API key is available at https://fred.stlouisfed.org/docs/api/api_key.html
 
 ## Theme
 
-Light by default, with a dark option (stored in localStorage as `fred_theme`). Colours are CSS variables at the top of `fred.css`; `--accent` is this tool's colour. The app bar styles are in the **APP SHELL** section at the end of the file.
+Styled after Hirtle & Co.'s website (hirtle.com): deep teal `#063640`, green `#58c45c`, orange `#ff693a`, teal `#007674` and cream `#e5e6c2`, with Montserrat for text and a display serif for headings. Headings use `ivypresto-display` (Hirtle's licensed web font) where it is installed, otherwise the bundled Playfair Display.
+
+Light is the default, with a dark option (stored in localStorage as `fred_theme`). Colours are CSS variables at the top of `fred.css`; `--tool-color` is the rule under this tool's app bar. The app bar is the **APP SHELL** section at the end of the file.

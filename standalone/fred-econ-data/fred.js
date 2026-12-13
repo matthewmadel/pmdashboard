@@ -40,15 +40,15 @@ function themeInit() {
 function chartColor(key) {
   const light = document.documentElement.dataset.theme === 'light';
   const map = {
-    line:       light ? '#2563eb'              : 'var(--amber)',
-    lineHex:    light ? '#2563eb'              : '#6ea8ff',
-    area:       light ? 'rgba(37,99,235,0.1)' : 'rgba(110,168,255,0.14)',
+    line:       light ? '#007674'              : 'var(--amber)',
+    lineHex:    light ? '#007674'              : '#58c45c',
+    area:       light ? 'rgba(0,118,116,0.1)' : 'rgba(88,196,92,0.14)',
     grid:       light ? 'rgba(0,0,0,0.07)'     : 'rgba(255,255,255,0.05)',
     zero:       light ? 'rgba(0,0,0,0.20)'     : 'rgba(255,255,255,0.15)',
     crosshair:  light ? 'rgba(0,0,0,0.15)'     : 'rgba(255,255,255,0.15)',
     axis:       light ? 'rgba(0,0,0,0.08)'     : 'rgba(255,255,255,0.08)',
     tickText:   light ? 'rgba(0,0,0,0.40)'     : 'rgba(255,255,255,0.30)',
-    tooltipVal: light ? '#2563eb'              : 'var(--amber)',
+    tooltipVal: light ? '#007674'              : 'var(--amber)',
     refLine:    light ? 'rgba(0,0,0,0.20)'     : 'rgba(255,255,255,0.20)',
     refText:    light ? 'rgba(0,0,0,0.30)'     : 'rgba(255,255,255,0.30)',
     recession:  light ? 'rgba(0,0,0,0.04)'     : 'rgba(255,255,255,0.03)',
@@ -67,7 +67,7 @@ const FRED_ID_MAP = { 'DTB3': 'DGS3MO' };
 let fredLocalData = {};
 
 const FRED_PERIODS = ['1Y','3Y','5Y','7Y','10Y','15Y','20Y','30Y'];
-const YC_COLORS = ['#6ea8ff','#7c6fcd','#4caf82','#4a90d9','#e05555'];
+const YC_COLORS = ['#58c45c','#7c6fcd','#4caf82','#4a90d9','#e05555'];
 
 const YC_TENORS = [
   {label:'1M',id:'DGS1MO'},{label:'3M',id:'DTB3'},{label:'6M',id:'DGS6MO'},
@@ -576,14 +576,14 @@ function fredDrawLineChart(data, seriesId, recessions) {
     .tickFormat(d=>fredFmtAxisDate(d,fredState.period))
     .tickSize(0);
   g.append('g').attr('transform',`translate(0,${ih+8})`).call(xAxis).select('.domain').remove();
-  g.selectAll('.tick text').attr('fill','#4a5068').attr('font-family',"ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace").attr('font-size','10');
+  g.selectAll('.tick text').attr('fill','#4a5068').attr('font-family',"Montserrat, 'Segoe UI', Arial, sans-serif").attr('font-size','10');
 
   // Y axis
   const yAxis = d3.axisRight(yScale).ticks(6)
     .tickFormat(v=>fredFmtVal(v,seriesId,fredState.transforms[seriesId]??FRED_DEFAULT_TRANSFORM[seriesId]??'level'))
     .tickSize(0);
   g.append('g').attr('transform',`translate(${iw+8},0)`).call(yAxis).select('.domain').remove();
-  g.selectAll('.tick text').attr('fill','#4a5068').attr('font-family',"ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace").attr('font-size','10');
+  g.selectAll('.tick text').attr('fill','#4a5068').attr('font-family',"Montserrat, 'Segoe UI', Arial, sans-serif").attr('font-size','10');
 
   // Gradient
   const defs = svg.append('defs');
@@ -826,12 +826,12 @@ function ycDrawChart(curves) {
   g.append('g').attr('transform',`translate(0,${ih})`).call(d3.axisBottom(xScale).tickSize(4))
     .select('.domain').attr('stroke',chartColor('axis'));
   g.selectAll('.tick line').attr('stroke',chartColor('axis'));
-  g.selectAll('.tick text').attr('fill','#4a5068').attr('font-family',"ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace").attr('font-size','10').attr('dy','1.2em');
+  g.selectAll('.tick text').attr('fill','#4a5068').attr('font-family',"Montserrat, 'Segoe UI', Arial, sans-serif").attr('font-size','10').attr('dy','1.2em');
 
   g.append('g').attr('transform',`translate(${iw+8},0)`)
     .call(d3.axisRight(yScale).ticks(5).tickFormat(v=>v.toFixed(1)+'%').tickSize(0))
     .select('.domain').remove();
-  g.selectAll('.tick text').attr('fill','#4a5068').attr('font-family',"ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace").attr('font-size','10');
+  g.selectAll('.tick text').attr('fill','#4a5068').attr('font-family',"Montserrat, 'Segoe UI', Arial, sans-serif").attr('font-size','10');
 
   curves.forEach((curve,ci) => {
     const lineData = YC_TENORS.map((t,i)=>({label:t.label,value:curve.values[i],x:xScale(t.label)})).filter(d=>d.value!=null);

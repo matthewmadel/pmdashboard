@@ -40,15 +40,15 @@ function themeInit() {
 function chartColor(key) {
   const light = document.documentElement.dataset.theme === 'light';
   const map = {
-    line:       light ? '#c2620e'              : 'var(--amber)',
-    lineHex:    light ? '#c2620e'              : '#f0a050',
-    area:       light ? 'rgba(194,98,14,0.1)' : 'rgba(240,160,80,0.14)',
+    line:       light ? '#007674'              : 'var(--amber)',
+    lineHex:    light ? '#007674'              : '#58c45c',
+    area:       light ? 'rgba(0,118,116,0.1)' : 'rgba(88,196,92,0.14)',
     grid:       light ? 'rgba(0,0,0,0.07)'     : 'rgba(255,255,255,0.05)',
     zero:       light ? 'rgba(0,0,0,0.20)'     : 'rgba(255,255,255,0.15)',
     crosshair:  light ? 'rgba(0,0,0,0.15)'     : 'rgba(255,255,255,0.15)',
     axis:       light ? 'rgba(0,0,0,0.08)'     : 'rgba(255,255,255,0.08)',
     tickText:   light ? 'rgba(0,0,0,0.40)'     : 'rgba(255,255,255,0.30)',
-    tooltipVal: light ? '#c2620e'              : 'var(--amber)',
+    tooltipVal: light ? '#007674'              : 'var(--amber)',
     refLine:    light ? 'rgba(0,0,0,0.20)'     : 'rgba(255,255,255,0.20)',
     refText:    light ? 'rgba(0,0,0,0.30)'     : 'rgba(255,255,255,0.30)',
     recession:  light ? 'rgba(0,0,0,0.04)'     : 'rgba(255,255,255,0.03)',

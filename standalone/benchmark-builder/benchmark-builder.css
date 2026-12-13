@@ -3,41 +3,59 @@
    Each tool repo carries its own copy, so it can be restyled independently.
 ══════════════════════════════════════════════════════════════════════ */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-/* ── Design tokens ────────────────────────────────────────────────────
+/* ── Brand fonts (bundled in vendor/fonts, SIL Open Font License) ──────
+   Headings use Hirtle's display serif (ivypresto-display) where it is installed,
+   otherwise Playfair Display. Body text is Montserrat, as on hirtle.com. */
+@font-face { font-family: 'Montserrat'; src: url('vendor/fonts/montserrat-latin-var.woff2') format('woff2');
+  font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Playfair Display'; src: url('vendor/fonts/playfair-display-latin-var.woff2') format('woff2');
+  font-weight: 400 900; font-style: normal; font-display: swap; }
+
+/* ── Design tokens: Hirtle & Co. ───────────────────────────────────────
    Light is the default theme (html[data-theme="light"]); dark is the base.
-   --accent is this tool's colour. The --amber* names are kept as aliases
-   because the tool styles below were written against them. */
+   The --amber* names are aliases kept because the tool styles use them. */
 :root {
-  --accent:      #f0a050;
-  --accent-2:    #f5bb7c;
-  --accent-dim:  rgba(240,160,80,0.14);
-  --on-accent:   #0d0e10;
+  /* brand constants (same in both themes) */
+  --brand-ink:    #063640;
+  --brand-ink-2:  #062a32;
+  --brand-deep:   #011e24;
+  --brand-teal:   #007674;
+  --brand-green:  #58c45c;
+  --brand-orange: #ff693a;
+  --brand-cream:  #e5e6c2;
+  --tool-color:   #e5e6c2;
 
-  --bg:        #121314;
-  --bg2:       #1a1b1d;
-  --bg3:       #222326;
-  --bg4:       #2b2c30;
-  --bg5:       #34363a;
-  --border:    rgba(255,255,255,0.08);
-  --border2:   rgba(255,255,255,0.14);
-  --border3:   rgba(255,255,255,0.22);
-  --text:      #ececea;
-  --text2:     #a4a5a8;
-  --text3:     #707278;
-  --blue:      #5b9bf0;
-  --blue-dim:  rgba(91,155,240,0.12);
-  --green:     #3fb27f;
-  --green-dim: rgba(63,178,127,0.12);
-  --red:       #ef5b5b;
-  --red-dim:   rgba(239,91,91,0.12);
-  --purple:    #9b8cf0;
-  --teal:      #3cbfb0;
+  --accent:      #58c45c;
+  --accent-2:    #adedb5;
+  --accent-dim:  rgba(88,196,92,0.14);
+  --on-accent:   #063640;
 
-  --sans:      system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --mono:      ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+  --bg:        #011e24;
+  --bg2:       #062a32;
+  --bg3:       #063640;
+  --bg4:       #0f4a52;
+  --bg5:       #1a5a63;
+  --border:    rgba(229,230,194,0.10);
+  --border2:   rgba(229,230,194,0.17);
+  --border3:   rgba(229,230,194,0.26);
+  --text:      #f3f2e4;
+  --text2:     #c4c8b4;
+  --text3:     #86a0a3;
+  --blue:      #a7d2eb;
+  --blue-dim:  rgba(167,210,235,0.12);
+  --green:     #58c45c;
+  --green-dim: rgba(88,196,92,0.12);
+  --red:       #ff693a;
+  --red-dim:   rgba(255,105,58,0.12);
+  --purple:    #b4a7f0;
+  --teal:      #39cac3;
+
+  --sans:      Montserrat, Poppins, 'Segoe UI', Arial, sans-serif;
+  --mono:      Montserrat, Poppins, 'Segoe UI', Arial, sans-serif;
+  --display:   ivypresto-display, 'Playfair Display', Georgia, serif;
   --nav-w:     248px;
-  --header-h:  48px;
-  --radius:    6px;
+  --header-h:  56px;
+  --radius:    2px;
 
   --amber:     var(--accent);
   --amber2:    var(--accent-2);
@@ -45,30 +63,30 @@
 }
 
 html[data-theme="light"] {
-  --accent:      #c2620e;
-  --accent-2:    #a8540b;
-  --accent-dim:  rgba(194,98,14,0.1);
+  --accent:      #007674;
+  --accent-2:    #063640;
+  --accent-dim:  rgba(0,118,116,0.10);
   --on-accent:   #ffffff;
 
-  --bg:        #f6f6f4;
+  --bg:        #faf6ec;
   --bg2:       #ffffff;
-  --bg3:       #f0f0ed;
-  --bg4:       #e7e7e3;
-  --bg5:       #dddcd7;
-  --border:    rgba(0,0,0,0.08);
-  --border2:   rgba(0,0,0,0.14);
-  --border3:   rgba(0,0,0,0.22);
-  --text:      #1b1c1e;
-  --text2:     #55575c;
-  --text3:     #8a8c91;
-  --blue:      #1f62c4;
-  --blue-dim:  rgba(31,98,196,0.10);
-  --green:     #18794e;
-  --green-dim: rgba(24,121,78,0.10);
-  --red:       #c93030;
-  --red-dim:   rgba(201,48,48,0.10);
-  --purple:    #5a45c2;
-  --teal:      #16807a;
+  --bg3:       #f3f0e3;
+  --bg4:       #e9e6d3;
+  --bg5:       #e5e6c2;
+  --border:    rgba(6,54,64,0.10);
+  --border2:   rgba(6,54,64,0.17);
+  --border3:   rgba(6,54,64,0.28);
+  --text:      #063640;
+  --text2:     #3e5f66;
+  --text3:     #7a9093;
+  --blue:      #39499b;
+  --blue-dim:  rgba(57,73,155,0.10);
+  --green:     #2f8a34;
+  --green-dim: rgba(47,138,52,0.10);
+  --red:       #d4481c;
+  --red-dim:   rgba(212,72,28,0.10);
+  --purple:    #5a45a8;
+  --teal:      #007674;
 }
 
 html, body {
@@ -180,25 +198,37 @@ a      { color: inherit; text-decoration: none; }
 
 
 /* ══════════════════════════════════════════════════════════════════════
-   APP SHELL — app bar + layout frame (the part to restyle first)
+   APP SHELL — Hirtle & Co. app bar + brand typography
 ══════════════════════════════════════════════════════════════════════ */
+html, body { font-variant-numeric: tabular-nums; }
 .app { display: grid; grid-template-rows: var(--header-h) 1fr; height: 100vh; overflow: hidden; }
 .app > .tool-shell { height: auto; min-height: 0; }
 .app-bar, #header.app-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  height: var(--header-h); padding: 0 20px;
-  background: var(--bg2); border-bottom: 1px solid var(--border);
-  box-shadow: inset 0 3px 0 var(--accent);
+  height: var(--header-h); padding: 0 24px;
+  background: var(--brand-ink); color: var(--brand-cream);
+  border-bottom: 3px solid var(--tool-color); box-shadow: none;
 }
-.app-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.app-mark {
-  width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0;
-  display: grid; place-items: center;
-  background: var(--accent); color: var(--on-accent);
-  font: 700 12px/1 var(--sans);
-}
-.app-name { font: 600 15px/1.2 var(--sans); color: var(--text); white-space: nowrap; }
-.app-tag  { font: 400 12px/1.2 var(--sans); color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.app-wordmark { font: 400 21px/1 var(--display); color: var(--brand-cream); white-space: nowrap; letter-spacing: 0.01em; }
+.app-divider { width: 1px; height: 22px; background: rgba(229,230,194,0.35); flex-shrink: 0; }
+.app-name { font: 600 11px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: #ffffff; white-space: nowrap; }
+.app-tag { font: 400 12px/1.2 var(--sans); color: rgba(229,230,194,0.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.theme-btn { font-family: var(--sans); font-size: 11px; letter-spacing: 0.02em; padding: 5px 10px; }
-@media (max-width: 640px) { .app-tag { display: none; } .app-bar, #header.app-bar { padding: 0 12px; } }
+.app-bar .theme-btn {
+  background: transparent; border: 1px solid rgba(229,230,194,0.35); border-radius: 0;
+  color: var(--brand-cream); font: 500 10px/1 var(--sans); letter-spacing: 0.12em; padding: 7px 12px;
+}
+.app-bar .theme-btn:hover { border-color: var(--brand-green); color: #ffffff; }
+.app-bar .theme-dot { border-color: rgba(229,230,194,0.5); background: linear-gradient(90deg, var(--brand-cream) 50%, transparent 50%); }
+
+/* brand typography on tool chrome */
+.page-title { font-family: var(--display); font-size: 22px; font-weight: 400; letter-spacing: 0; }
+.page-title-badge { border-radius: 0; font-family: var(--sans); font-weight: 600; letter-spacing: 0.12em; }
+.page-subtitle { font-family: var(--sans); letter-spacing: 0.02em; }
+
+@media (max-width: 720px) {
+  .app-tag { display: none; }
+  .app-bar, #header.app-bar { padding: 0 12px; }
+  .app-wordmark { font-size: 18px; }
+}

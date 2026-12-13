@@ -40,15 +40,15 @@ function themeInit() {
 function chartColor(key) {
   const light = document.documentElement.dataset.theme === 'light';
   const map = {
-    line:       light ? '#6d4bd8'              : 'var(--amber)',
-    lineHex:    light ? '#6d4bd8'              : '#a08cff',
-    area:       light ? 'rgba(109,75,216,0.1)' : 'rgba(160,140,255,0.14)',
+    line:       light ? '#007674'              : 'var(--amber)',
+    lineHex:    light ? '#007674'              : '#58c45c',
+    area:       light ? 'rgba(0,118,116,0.1)' : 'rgba(88,196,92,0.14)',
     grid:       light ? 'rgba(0,0,0,0.07)'     : 'rgba(255,255,255,0.05)',
     zero:       light ? 'rgba(0,0,0,0.20)'     : 'rgba(255,255,255,0.15)',
     crosshair:  light ? 'rgba(0,0,0,0.15)'     : 'rgba(255,255,255,0.15)',
     axis:       light ? 'rgba(0,0,0,0.08)'     : 'rgba(255,255,255,0.08)',
     tickText:   light ? 'rgba(0,0,0,0.40)'     : 'rgba(255,255,255,0.30)',
-    tooltipVal: light ? '#6d4bd8'              : 'var(--amber)',
+    tooltipVal: light ? '#007674'              : 'var(--amber)',
     refLine:    light ? 'rgba(0,0,0,0.20)'     : 'rgba(255,255,255,0.20)',
     refText:    light ? 'rgba(0,0,0,0.30)'     : 'rgba(255,255,255,0.30)',
     recession:  light ? 'rgba(0,0,0,0.04)'     : 'rgba(255,255,255,0.03)',
@@ -495,17 +495,17 @@ function stDrawContribChart(results) {
     const lx = r.contrib >= 0 ? xScale(r.contrib) + 4 : xScale(0) - 4;
     g.append('text').attr('x', lx).attr('y', yScale(r.ticker) + yScale.bandwidth()/2 + 3)
       .attr('text-anchor', r.contrib >= 0 ? 'start' : 'end')
-      .attr('fill', color).attr('font-size', 9).attr('font-family', "ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace")
+      .attr('fill', color).attr('font-size', 9).attr('font-family', "Montserrat, 'Segoe UI', Arial, sans-serif")
       .text((r.contrib>=0?'+':'')+(r.contrib*100).toFixed(2)+'%');
   });
 
   g.append('g').call(d3.axisLeft(yScale).tickSize(0))
     .call(ax => ax.select('.domain').remove())
-    .selectAll('text').attr('fill', 'var(--text3)').attr('font-size', 9).attr('font-family', "ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace");
+    .selectAll('text').attr('fill', 'var(--text3)').attr('font-size', 9).attr('font-family', "Montserrat, 'Segoe UI', Arial, sans-serif");
   g.append('g').attr('transform', `translate(0,${ih})`).call(
     d3.axisBottom(xScale).ticks(5).tickFormat(d => (d*100).toFixed(1)+'%').tickSize(3)
   ).call(ax => ax.select('.domain').remove())
-    .selectAll('text').attr('fill', 'var(--text3)').attr('font-size', 8).attr('font-family', "ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace");
+    .selectAll('text').attr('fill', 'var(--text3)').attr('font-size', 8).attr('font-family', "Montserrat, 'Segoe UI', Arial, sans-serif");
 }
 
 /* ── Portfolio NAV time series ──────────────────────────────────────── */
@@ -538,7 +538,7 @@ function stDrawNavChart(series, endDate) {
     g.append('line').attr('x1',0).attr('x2',iw).attr('y1',yScale(100)).attr('y2',yScale(100))
       .attr('stroke',chartColor('refLine')).attr('stroke-width',1).attr('stroke-dasharray','4 3');
     g.append('text').attr('x', iw - 2).attr('y', yScale(100) - 3)
-      .attr('text-anchor','end').attr('fill',chartColor('refText')).attr('font-size',7).attr('font-family',"ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace")
+      .attr('text-anchor','end').attr('fill',chartColor('refText')).attr('font-size',7).attr('font-family',"Montserrat, 'Segoe UI', Arial, sans-serif")
       .text('HWM 100');
   }
 
@@ -550,7 +550,7 @@ function stDrawNavChart(series, endDate) {
       g.append('line').attr('x1',ex).attr('x2',ex).attr('y1',0).attr('y2',ih)
         .attr('stroke',chartColor('refLine')).attr('stroke-width',1).attr('stroke-dasharray','3 2');
       g.append('text').attr('x', ex + 3).attr('y', 10)
-        .attr('fill',chartColor('refText')).attr('font-size',7).attr('font-family',"ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace")
+        .attr('fill',chartColor('refText')).attr('font-size',7).attr('font-family',"Montserrat, 'Segoe UI', Arial, sans-serif")
         .text('scenario end');
     }
   }
@@ -591,16 +591,16 @@ function stDrawNavChart(series, endDate) {
 
   g.append('g').attr('transform',`translate(0,${ih})`).call(
     d3.axisBottom(xScale).ticks(5).tickFormat(d3.timeFormat('%b %y')).tickSize(3)
-  ).call(ax=>ax.select('.domain').remove()).selectAll('text').attr('fill','var(--text3)').attr('font-size',8).attr('font-family',"ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace");
+  ).call(ax=>ax.select('.domain').remove()).selectAll('text').attr('fill','var(--text3)').attr('font-size',8).attr('font-family',"Montserrat, 'Segoe UI', Arial, sans-serif");
   g.append('g').call(
     d3.axisLeft(yScale).ticks(5).tickFormat(d=>d.toFixed(0)).tickSize(3)
-  ).call(ax=>ax.select('.domain').remove()).selectAll('text').attr('fill','var(--text3)').attr('font-size',8).attr('font-family',"ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace");
+  ).call(ax=>ax.select('.domain').remove()).selectAll('text').attr('fill','var(--text3)').attr('font-size',8).attr('font-family',"Montserrat, 'Segoe UI', Arial, sans-serif");
 
   // Hover
   wrap.style.position = 'relative';
   const vline = g.append('line').attr('y1',0).attr('y2',ih).attr('stroke',chartColor('crosshair')).attr('stroke-width',1).style('display','none');
   const dot   = g.append('circle').attr('r',3).attr('fill','var(--text2)').style('display','none');
-  const htip  = (() => { const el = document.createElement('div'); Object.assign(el.style,{position:'absolute',pointerEvents:'none',opacity:'0',background:'var(--bg4)',border:'1px solid var(--border2)',padding:'6px 10px',borderRadius:'4px',fontFamily:"ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace",fontSize:'10px',zIndex:'50',whiteSpace:'nowrap',transition:'opacity 0.1s',boxShadow:'0 4px 20px rgba(0,0,0,0.5)',lineHeight:'1.6'}); wrap.appendChild(el); return el; })();
+  const htip  = (() => { const el = document.createElement('div'); Object.assign(el.style,{position:'absolute',pointerEvents:'none',opacity:'0',background:'var(--bg4)',border:'1px solid var(--border2)',padding:'6px 10px',borderRadius:'4px',fontFamily:"Montserrat, 'Segoe UI', Arial, sans-serif",fontSize:'10px',zIndex:'50',whiteSpace:'nowrap',transition:'opacity 0.1s',boxShadow:'0 4px 20px rgba(0,0,0,0.5)',lineHeight:'1.6'}); wrap.appendChild(el); return el; })();
   svg.on('mousemove', function(event) {
     const [mx] = d3.pointer(event, g.node());
     const idx  = Math.max(0, Math.min(vals.length-1, d3.bisectLeft(dateObjs, xScale.invert(mx))));

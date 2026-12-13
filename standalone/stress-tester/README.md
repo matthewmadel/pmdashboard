@@ -15,6 +15,7 @@ Replays a weighted portfolio of indices through historical stress periods using 
 | `stress-tester.css` | Styles: design tokens, tool styles, app shell |
 | `stress-tester.js` | Data loading, calculations, charts |
 | `vendor/d3.v7.8.5.min.js` | d3 (bundled, so no CDN access is needed) |
+| `vendor/fonts/` | Montserrat and Playfair Display (SIL Open Font License; licence texts included) |
 | `data/Returns.csv` | Source monthly index returns |
 | `data/returns_data.json` | Converted file the page loads |
 | `pipeline/convert_returns.py` | Rebuilds `data/returns_data.json` from `data/Returns.csv` |
@@ -39,4 +40,6 @@ Index return data is licensed by its providers (MSCI, S&P, FTSE Russell, Bloombe
 
 ## Theme
 
-Light by default, with a dark option (stored in localStorage as `st_theme`). Colours are CSS variables at the top of `stress-tester.css`; `--accent` is this tool's colour. The app bar styles are in the **APP SHELL** section at the end of the file.
+Styled after Hirtle & Co.'s website (hirtle.com): deep teal `#063640`, green `#58c45c`, orange `#ff693a`, teal `#007674` and cream `#e5e6c2`, with Montserrat for text and a display serif for headings. Headings use `ivypresto-display` (Hirtle's licensed web font) where it is installed, otherwise the bundled Playfair Display.
+
+Light is the default, with a dark option (stored in localStorage as `st_theme`). Colours are CSS variables at the top of `stress-tester.css`; `--tool-color` is the rule under this tool's app bar. The app bar is the **APP SHELL** section at the end of the file.
