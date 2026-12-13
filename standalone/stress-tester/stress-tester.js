@@ -91,7 +91,7 @@ function stTakeHandoff() {
 const ST_SCENARIOS = [
   { id:'covid',   name:'COVID Crash',      start:'2019-12-31', end:'2020-03-31', color:'var(--red)',   desc:'Pandemic-driven crash — Jan through Mar 2020 returns' },
   { id:'rate22',  name:'2022 Rate Shock',  start:'2021-12-31', end:'2022-10-31', color:'var(--amber)', desc:'Fed hikes 425 bps — Jan through Oct 2022 returns' },
-  { id:'gfc',     name:'GFC',              start:'2007-10-09', end:'2009-02-28', color:'var(--red)',   desc:'S&P peak to trough — Nov 2007 through Feb 2009 returns' },
+  { id:'gfc',     name:'Great Financial Crisis', start:'2007-10-09', end:'2009-02-28', color:'var(--red)',   desc:'S&P peak to trough — Nov 2007 through Feb 2009 returns' },
   { id:'eu11',    name:'EU Debt Crisis',   start:'2011-07-22', end:'2011-10-03', color:'var(--amber)', desc:'Greek/Italian sovereign — S&P −21%' },
   { id:'china16', name:'China/Oil',        start:'2015-07-31', end:'2016-01-31', color:'var(--amber)', desc:'China devaluation + oil collapse — Aug 2015 through Jan 2016' },
   { id:'dotcom',  name:'Dot-com Crash',    start:'2000-03-24', end:'2002-10-09', color:'var(--red)',   desc:'Tech bubble burst — Nasdaq −78%, S&P −50%' },

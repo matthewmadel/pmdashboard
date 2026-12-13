@@ -36,7 +36,10 @@ function cmpColor(eq) {
   if (i < 0) return '#b9c4c2';                     // not selected: neutral swatch
   return d3.color(CMP_RAMP(on.length === 1 ? 0.6 : i / (on.length - 1))).formatHex();
 }
-const cmpLabel = eq => `${eq}/${100 - eq}`;
+const cmpShort = eq => `${eq}/${100 - eq}`;                      // compact form for the selector chips
+const cmpLabel = eq => eq === 100 ? '100% MSCI ACWI'                   // chart, table, tooltip, CSV
+                     : eq === 0   ? '100% US Agg'
+                     : `${eq}% MSCI ACWI ${100 - eq}% US Agg`;
 
 // Slide palette: always the light brand theme, because the chart is a slide.
 const SLIDE = {
@@ -161,8 +164,8 @@ function cmpRenderControls() {
   const chips = document.getElementById('cmp-alloc-chips');
   if (chips) chips.innerHTML = CMP_LEVELS.map(eq => {
     const on = cmpState.equity.includes(eq);
-    return `<button class="cmp-chip${on ? ' on' : ''}" aria-pressed="${on}" onclick="cmpToggleEquity(${eq})">
-      <span class="cmp-swatch" style="background:${cmpColor(eq)}"></span>${cmpLabel(eq)}</button>`;
+    return `<button class="cmp-chip${on ? ' on' : ''}" aria-pressed="${on}" title="${cmpLabel(eq)}" onclick="cmpToggleEquity(${eq})">
+      <span class="cmp-swatch" style="background:${cmpColor(eq)}"></span>${cmpShort(eq)}</button>`;
   }).join('');
   const count = document.getElementById('cmp-alloc-count');
   if (count) count.textContent = `${cmpState.equity.length} selected`;
@@ -208,7 +211,6 @@ function cmpBuildSvg() {
   out.push(`<line x1="${M}" x2="${W - M}" y1="${footY}" y2="${footY}" stroke="${SLIDE.grid}" stroke-width="1"/>`);
   text(M, footY + 30, `Source: MSCI ACWI (Net) and Bloomberg US Aggregate monthly total returns; blends rebalanced monthly. Data through ${cmpAsOf}.`, { size: 13, fill: SLIDE.muted });
   text(M, footY + 50, 'Maximum drawdown is the largest peak-to-trough decline in month-end value within each scenario window. Past performance does not guarantee future results.', { size: 13, fill: SLIDE.muted });
-  text(W - M, footY + 44, 'Hirtle & Co.', { size: 26, fill: SLIDE.ink, anchor: 'end', family: SLIDE.display });
 
   if (!eqs.length || !scens.length) {
     text(W / 2, H / 2, !eqs.length ? 'Select at least one allocation' : 'Select at least one scenario', { size: 22, fill: SLIDE.muted, anchor: 'middle' });
@@ -217,12 +219,9 @@ function cmpBuildSvg() {
 
   // Legend (wraps if many allocations)
   let lx = M, ly = 210;
-  const legendLead = 'Equity / fixed income';
-  text(lx, ly, legendLead, { size: 15, weight: 600, fill: SLIDE.muted, extra: ' letter-spacing="0.06em"' });
-  lx += cmpTextWidth(legendLead, 15, 600) + 28;
   const legendStart = lx;
   for (const eq of eqs) {
-    const w = 16 + 8 + cmpTextWidth(cmpLabel(eq), 16, 500) + 26;
+    const w = 16 + 8 + cmpTextWidth(cmpLabel(eq), 16, 500) + 34;
     if (lx + w > W - M) { lx = legendStart; ly += 30; }
     out.push(`<rect x="${lx}" y="${ly - 13}" width="16" height="16" rx="3" fill="${cmpColor(eq)}"/>`);
     text(lx + 24, ly, cmpLabel(eq), { size: 16, weight: 500 });
@@ -231,7 +230,21 @@ function cmpBuildSvg() {
 
   // Plot geometry
   const plotL = M + 64, plotR = W - M;
-  const plotT = ly + 44, plotB = footY - 96;
+  // Scenario names wrap onto two lines when wider than their column (e.g. "Great Financial Crisis").
+  const colW = (W - M - (M + 64)) / scens.length - 16;
+  const nameLines = scens.map(sc => {
+    if (cmpTextWidth(sc.name, 18, 600) <= colW) return [sc.name];
+    const words = sc.name.split(' ');
+    let best = [sc.name], bestW = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+      const w = Math.max(cmpTextWidth(a, 18, 600), cmpTextWidth(b, 18, 600));
+      if (w < bestW) { bestW = w; best = [a, b]; }
+    }
+    return best;
+  });
+  const twoLine = nameLines.some(l => l.length > 1);
+  const plotT = ly + 44, plotB = footY - (twoLine ? 118 : 96);
   const values = scens.flatMap(sc => eqs.map(eq => cmpMaxDD(eq, sc))).filter(v => v !== null);
   const minV = Math.min(-0.05, ...values);
   const step = minV > -0.2 ? 0.05 : 0.1;
@@ -278,8 +291,8 @@ function cmpBuildSvg() {
       // hover / focus target: the whole column, wider than the bar
       out.push(`<rect class="cmp-hit" x="${(x - gap / 2).toFixed(1)}" y="${plotT}" width="${(barW + gap).toFixed(1)}" height="${(plotB - plotT).toFixed(1)}" fill="transparent" tabindex="0" data-tip="${cmpEsc(tip)}"/>`);
     });
-    text(cx, plotB + 36, sc.name, { size: 18, weight: 600, anchor: 'middle' });
-    text(cx, plotB + 60, cmpPeriod(sc), { size: 14, fill: SLIDE.muted, anchor: 'middle' });
+    nameLines[si].forEach((line, li) => text(cx, plotB + 36 + li * 22, line, { size: 18, weight: 600, anchor: 'middle' }));
+    text(cx, plotB + 36 + nameLines[si].length * 22 + 2, cmpPeriod(sc), { size: 14, fill: SLIDE.muted, anchor: 'middle' });
   });
   out.push(`<line x1="${plotL}" x2="${plotR}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="${SLIDE.rule}" stroke-width="1.5"/>`);
   return wrapSvg(out);

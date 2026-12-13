@@ -7,7 +7,7 @@ Shows the trade-off in taking equity risk by replaying portfolios through histor
 Maximum peak-to-trough drawdown of MSCI ACWI (Net) / Bloomberg US Agg blends, from 0/100 to 100/0 in 5% steps, across the historical scenarios.
 
 - **Toggles:** switch any number of allocations and scenarios on or off. Quick picks are 60 · 70 · 80, every 20%, all, and clear.
-- **Chart:** a 16:9 slide (title, subtitle, legend, source note and wordmark) in the Hirtle brand. Bars are grouped by scenario and shaded light to dark by equity share. Value labels appear when every bar can be labelled legibly. The title and subtitle are editable.
+- **Chart:** a 16:9 slide (title, subtitle, legend such as "60% MSCI ACWI 40% US Agg", and source note) in the Hirtle brand, with no logo so it can sit on a branded slide. Bars are grouped by scenario and shaded light to dark by equity share. Value labels appear when every bar can be labelled legibly. The title and subtitle are editable.
 - **Export:** **Copy image** puts a 3200×1800 PNG on the clipboard to paste straight into PowerPoint. **PNG** and **SVG** download files, and **CSV** downloads the table. The exported image embeds the brand fonts.
 - **Calculation:** the same as the Custom portfolio view's max drawdown. Blends are rebalanced monthly, from the first full month after the scenario start through the scenario end month.
 
