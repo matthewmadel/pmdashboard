@@ -49,12 +49,28 @@
               <div class="cmp-head"><div class="st-lbl">Scenarios</div>
                 <div class="cmp-quick cmp-quick-inline"><button onclick="cmpAllScenarios(true)">All</button><button onclick="cmpAllScenarios(false)">None</button></div></div>
               <div id="cmp-scen-list"></div>
+              <div class="cmp-custom">
+                <div class="st-lbl">Custom scenario</div>
+                <label class="cmp-field"><span>Name</span><input class="mc-input" id="cmp-cs-name" type="text" maxlength="40" placeholder="e.g. 2018 Q4 sell-off" onkeydown="if(event.key==='Enter')cmpAddCustom()"></label>
+                <div class="cmp-cs-dates">
+                  <label class="cmp-field"><span>First month</span><input class="mc-input" id="cmp-cs-from" type="month"></label>
+                  <label class="cmp-field"><span>Last month</span><input class="mc-input" id="cmp-cs-to" type="month"></label>
+                </div>
+                <button class="cmp-btn" onclick="cmpAddCustom()">+ Add scenario</button>
+                <div class="cmp-hint" id="cmp-cs-msg"></div>
+              </div>
             </section>
             <section class="cmp-section">
               <div class="cmp-head"><div class="st-lbl">Slide text</div>
                 <div class="cmp-quick cmp-quick-inline"><button onclick="cmpResetText()">Reset</button></div></div>
-              <label class="cmp-field"><span>Title</span><input class="mc-input" id="cmp-title" type="text" maxlength="90" oninput="cmpSetText('title', this.value)"></label>
-              <label class="cmp-field"><span>Subtitle</span><textarea class="mc-input" id="cmp-subtitle" rows="3" maxlength="160" oninput="cmpSetText('subtitle', this.value)"></textarea></label>
+              <div class="cmp-field">
+                <div class="cmp-field-head"><span>Title</span><label class="cmp-check cmp-check-sm"><input type="checkbox" id="cmp-show-title" onchange="cmpSetShow('showTitle', this.checked)"> Show on chart</label></div>
+                <input class="mc-input" id="cmp-title" type="text" maxlength="90" aria-label="Title" oninput="cmpSetText('title', this.value)">
+              </div>
+              <div class="cmp-field">
+                <div class="cmp-field-head"><span>Subtitle</span><label class="cmp-check cmp-check-sm"><input type="checkbox" id="cmp-show-subtitle" onchange="cmpSetShow('showSubtitle', this.checked)"> Show on chart</label></div>
+                <textarea class="mc-input" id="cmp-subtitle" rows="3" maxlength="160" aria-label="Subtitle" oninput="cmpSetText('subtitle', this.value)"></textarea>
+              </div>
               <label class="cmp-check"><input type="checkbox" id="cmp-labels" onchange="cmpSetLabels(this.checked)"> Show values on bars</label>
               <label class="cmp-check"><input type="checkbox" id="cmp-recovery" onchange="cmpSetRecovery(this.checked)"> Show months to recover</label>
               <div class="cmp-hint" id="cmp-labels-note" style="display:none">Too many bars to label legibly, so labels are hidden. Turn off some allocations or scenarios, or use the table below.</div>

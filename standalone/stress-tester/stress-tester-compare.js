@@ -22,6 +22,8 @@ const CMP_MODE_KEY     = 'st_mode';
 const CMP_DEFAULT_TEXT = {
   title:    'Maximum drawdown by equity allocation',
   subtitle: 'Peak-to-trough decline in historical stress periods · MSCI ACWI / Bloomberg US Aggregate blends',
+  showTitle: true,
+  showSubtitle: true,
 };
 
 // Ordinal ramp: more equity = darker teal. Validated (one hue, monotone lightness,
@@ -57,6 +59,9 @@ const cmpState = {
   recovery: true,
   title: CMP_DEFAULT_TEXT.title,
   subtitle: CMP_DEFAULT_TEXT.subtitle,
+  showTitle: true,
+  showSubtitle: true,
+  custom: [],               // user scenarios: [{ id, name, start, end }] (same shape as ST_SCENARIOS)
 };
 const cmpCache = new Map();   // `${eq}|${scenarioId}` → max drawdown (decimal) or null
 let cmpLabelsTooTight = false;
@@ -65,9 +70,24 @@ let cmpAsOf = '';
 
 /* ── Data ──────────────────────────────────────────────────────────── */
 function cmpScenarios() {
-  // Historical scenarios only (no custom range), oldest first: reads as a timeline on a slide.
-  return ST_SCENARIOS.filter(s => s.start).slice().sort((a, b) => a.start.localeCompare(b.start));
+  // Historical scenarios plus the user's named custom ones, oldest first: reads as a timeline on a slide.
+  return ST_SCENARIOS.filter(s => s.start).concat(cmpState.custom)
+    .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
 }
+
+// Months both indices have data for, as YYYY-MM (custom scenarios must sit inside this).
+function cmpDataRange() {
+  const months = [CMP_EQUITY_INDEX, CMP_BOND_INDEX].map(n => stFindIndex(n)?.data?.map(p => p.d.slice(0, 7)) || []);
+  if (months.some(m => !m.length)) return null;
+  return { min: months.map(m => m.reduce((a, b) => a < b ? a : b)).reduce((a, b) => a > b ? a : b),
+           max: months.map(m => m.reduce((a, b) => a > b ? a : b)).reduce((a, b) => a < b ? a : b) };
+}
+// A custom scenario is entered as first and last month used. The engine applies returns from
+// the month after `start`, so `start` is the last day of the month before the first month.
+const cmpMonthEnd = (ym, offset = 0) => {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(Date.UTC(y, m + offset, 0)).toISOString().slice(0, 10);
+};
 
 function cmpMonthLabel(ym) {
   const [y, m] = ym.split('-').map(Number);
@@ -124,6 +144,11 @@ function cmpLoad() {
   try {
     const saved = JSON.parse(localStorage.getItem(CMP_STORE_KEY) || 'null');
     if (saved) {
+      const ymd = /^\d{4}-\d{2}-\d{2}$/;
+      if (Array.isArray(saved.custom)) cmpState.custom = saved.custom.filter(c => c && /^c_[a-z0-9]+$/.test(c.id)
+        && typeof c.name === 'string' && ymd.test(c.start) && ymd.test(c.end));
+      if (typeof saved.showTitle === 'boolean') cmpState.showTitle = saved.showTitle;
+      if (typeof saved.showSubtitle === 'boolean') cmpState.showSubtitle = saved.showSubtitle;
       if (Array.isArray(saved.equity)) cmpState.equity = saved.equity.filter(e => CMP_LEVELS.includes(e));
       if (Array.isArray(saved.scenarios)) cmpState.scenarios = saved.scenarios.filter(id => cmpScenarios().some(s => s.id === id));
       if (typeof saved.labels === 'boolean') cmpState.labels = saved.labels;
@@ -166,6 +191,35 @@ function cmpResetText() {
   Object.assign(cmpState, CMP_DEFAULT_TEXT);
   cmpRender();
 }
+function cmpSetShow(field, on) { cmpState[field] = on; cmpRenderControls(); cmpRenderChart(); cmpSave(); }
+
+/* ── Custom scenarios (named date ranges) ──────────────────────────── */
+function cmpAddCustom() {
+  const nameEl = document.getElementById('cmp-cs-name');
+  const fromEl = document.getElementById('cmp-cs-from'), toEl = document.getElementById('cmp-cs-to');
+  const msg = document.getElementById('cmp-cs-msg');
+  const say = t => { if (msg) { msg.textContent = t; msg.classList.toggle('err', !!t); } };
+  const name = (nameEl?.value || '').trim(), from = fromEl?.value, to = toEl?.value;
+  const range = cmpDataRange();
+  if (!name) return say('Enter a name for the scenario.');
+  if (!from || !to) return say('Pick a first and last month.');
+  if (from > to) return say('The first month must be on or before the last month.');
+  if (range && (from < range.min || to > range.max))
+    return say(`Data covers ${cmpMonthLabel(range.min)} – ${cmpMonthLabel(range.max)}.`);
+  const sc = { id: 'c_' + Date.now().toString(36), name, start: cmpMonthEnd(from, -1), end: cmpMonthEnd(to) };
+  cmpState.custom.push(sc);
+  cmpState.scenarios.push(sc.id);
+  nameEl.value = '';
+  say('');
+  cmpRender();
+}
+function cmpRemoveCustom(id) {
+  cmpState.custom = cmpState.custom.filter(c => c.id !== id);
+  cmpState.scenarios = cmpState.scenarios.filter(s => s !== id);
+  for (const k of [...cmpCache.keys()]) if (k.endsWith('|' + id)) { cmpCache.delete(k); cmpRecCache.delete(k); }
+  cmpRender();
+}
+
 function cmpSetLabels(on) { cmpState.labels = on; cmpRenderChart(); cmpSave(); }
 function cmpSetRecovery(on) { cmpState.recovery = on; cmpRenderChart(); cmpSave(); }
 
@@ -193,15 +247,30 @@ function cmpRenderControls() {
   if (count) count.textContent = `${cmpState.equity.length} selected`;
 
   const list = document.getElementById('cmp-scen-list');
-  if (list) list.innerHTML = cmpScenarios().map(sc => `
+  if (list) list.innerHTML = cmpScenarios().map(sc => {
+    const custom = sc.id.startsWith('c_');
+    return `
     <label class="cmp-scen">
       <input type="checkbox" ${cmpState.scenarios.includes(sc.id) ? 'checked' : ''} onchange="cmpToggleScenario('${sc.id}')">
-      <span><span class="cmp-scen-name">${sc.name}</span><span class="cmp-scen-period">${cmpPeriod(sc)}</span></span>
-    </label>`).join('');
+      <span class="cmp-scen-body"><span class="cmp-scen-name">${cmpEsc(sc.name)}${custom ? ' <span class="cmp-tag">Custom</span>' : ''}</span><span class="cmp-scen-period">${cmpPeriod(sc)}</span></span>
+      ${custom ? `<button class="cmp-scen-del" title="Delete this scenario" aria-label="Delete ${cmpEsc(sc.name)}" onclick="event.preventDefault();cmpRemoveCustom('${sc.id}')">×</button>` : ''}
+    </label>`;
+  }).join('');
+
+  const range = cmpDataRange();
+  ['cmp-cs-from', 'cmp-cs-to'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && range) { el.min = range.min; el.max = range.max; }
+  });
 
   const t = document.getElementById('cmp-title'), s = document.getElementById('cmp-subtitle'), l = document.getElementById('cmp-labels');
   if (t && document.activeElement !== t) t.value = cmpState.title;
   if (s && document.activeElement !== s) s.value = cmpState.subtitle;
+  const st = document.getElementById('cmp-show-title'), ss = document.getElementById('cmp-show-subtitle');
+  if (st) st.checked = cmpState.showTitle;
+  if (ss) ss.checked = cmpState.showSubtitle;
+  if (t) t.disabled = !cmpState.showTitle;
+  if (s) s.disabled = !cmpState.showSubtitle;
   if (l) l.checked = cmpState.labels;
   const rc = document.getElementById('cmp-recovery');
   if (rc) rc.checked = cmpState.recovery;
@@ -225,10 +294,25 @@ function cmpBuildSvg() {
     out.push(`<text x="${x}" y="${y}" font-family="${family}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${extra}>${cmpEsc(str)}</text>`);
 
   out.push(`<rect width="${W}" height="${H}" fill="${SLIDE.bg}"/>`);
-  // Header: brand accent rule, title, subtitle
-  out.push(`<rect x="${M}" y="52" width="56" height="5" fill="${SLIDE.accent}"/>`);
-  text(M, 116, cmpState.title, { size: 46, fill: SLIDE.ink, family: SLIDE.display });
-  text(M, 156, cmpState.subtitle, { size: 20, fill: SLIDE.ink2 });
+  // Header: brand accent rule, title, subtitle. Each is optional; the chart moves up to fill the space.
+  const showT = cmpState.showTitle && cmpState.title.trim();
+  const showS = cmpState.showSubtitle && cmpState.subtitle.trim();
+  let headY = null;                                   // baseline of the last header line
+  if (showT || showS) {
+    out.push(`<rect x="${M}" y="52" width="56" height="5" fill="${SLIDE.accent}"/>`);
+    headY = 52;
+    if (showT) { headY += 64; text(M, headY, cmpState.title, { size: 46, fill: SLIDE.ink, family: SLIDE.display }); }
+    if (showS) {
+      // Subtitle wraps onto a second line if it is wider than the slide.
+      const words = cmpState.subtitle.trim().split(/\s+/), lines = [''];
+      for (const w of words) {
+        const tryLine = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w;
+        if (cmpTextWidth(tryLine, 20, 400) > W - 2 * M && lines[lines.length - 1]) lines.push(w);
+        else lines[lines.length - 1] = tryLine;
+      }
+      lines.slice(0, 2).forEach((ln, i) => { headY += i === 0 ? (showT ? 40 : 46) : 28; text(M, headY, ln, { size: 20, fill: SLIDE.ink2 }); });
+    }
+  }
 
   // Footer: hairline + source / method notes (the recovery line is written once we know the row is shown)
   const footY = H - 96;
@@ -244,7 +328,7 @@ function cmpBuildSvg() {
   }
 
   // Legend (wraps if many allocations)
-  let lx = M, ly = 210;
+  let lx = M, ly = headY === null ? M : headY + 54;
   const legendStart = lx;
   for (const eq of eqs) {
     const w = 16 + 8 + cmpTextWidth(cmpLabel(eq), 16, 500) + 34;
@@ -258,18 +342,37 @@ function cmpBuildSvg() {
   const plotL = M + 84, plotR = W - M;
   // Scenario names wrap onto two lines when wider than their column (e.g. "Great Financial Crisis").
   const colW = (plotR - plotL) / scens.length - 16;
-  const nameLines = scens.map(sc => {
-    if (cmpTextWidth(sc.name, 18, 600) <= colW) return [sc.name];
-    const words = sc.name.split(' ');
-    let best = [sc.name], bestW = Infinity;
+  const fits = (s, size, weight = 600) => cmpTextWidth(s, size, weight) <= colW + 12;
+  const splitName = (name, size) => {
+    if (fits(name, size)) return [name];
+    const words = name.split(' ');
+    // Best balanced two-line split first ("Great / Financial Crisis")
+    let best = null, bestW = Infinity;
     for (let i = 1; i < words.length; i++) {
       const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
-      const w = Math.max(cmpTextWidth(a, 18, 600), cmpTextWidth(b, 18, 600));
+      const w = Math.max(cmpTextWidth(a, size, 600), cmpTextWidth(b, size, 600));
       if (w < bestW) { bestW = w; best = [a, b]; }
     }
-    return best;
-  });
-  const twoLine = nameLines.some(l => l.length > 1);
+    if (best && best.every(l => fits(l, size))) return best;
+    // Otherwise wrap greedily (long custom names)
+    const lines = [''];
+    for (const w of words) {
+      const tryLine = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w;
+      if (!fits(tryLine, size) && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = tryLine;
+    }
+    return lines;
+  };
+  // One name size for every scenario: the largest at which every name fits in at most three lines.
+  const nameOk = s => scens.every(sc => { const l = splitName(sc.name, s); return l.length <= 3 && l.every(x => fits(x, s)); });
+  const nameSize = [18, 16, 14, 13].find(s => scens.every(sc => splitName(sc.name, s).length <= 2) && nameOk(s))
+                || [18, 16, 14, 13].find(nameOk) || 13;
+  const nameLines = scens.map(sc => splitName(sc.name, nameSize).slice(0, 3));
+  const nLines = Math.max(...nameLines.map(l => l.length));
+  // Period under each name: full ("Aug 1997 – Jan 1998") if every one fits, else short ("Aug '97 – Jan '98").
+  const shortPeriod = sc => cmpPeriod(sc).replace(/ (\d{2})(\d{2})/g, " '$2");
+  const periodSize = [14, 13, 12].find(s => scens.every(sc => fits(cmpPeriod(sc), s, 400)));
+  const periodText = sc => periodSize ? cmpPeriod(sc) : shortPeriod(sc);
+  const pSize = periodSize || 13;
 
   // Bar geometry (needed first: the recovery row only shows if every number fits over its bar)
   const bandW = (plotR - plotL) / scens.length;
@@ -285,7 +388,7 @@ function cmpBuildSvg() {
   // Months-to-recover row sits above the zero line, which moves down to make room for it.
   const recY = ly + 66;
   const plotT = showRec ? recY + 34 : ly + 44;
-  const plotB = footY - (twoLine ? 112 : 90);
+  const plotB = footY - (68 + nLines * 22);
   if (showRec) {
     out.push(`<rect x="${plotL}" y="${recY - 24}" width="${plotR - plotL}" height="36" fill="#f3f5f0"/>`);
     text(plotL - 14, recY - 9, 'Months to', { size: 13, weight: 600, fill: SLIDE.ink2, anchor: 'end' });
@@ -336,8 +439,8 @@ function cmpBuildSvg() {
       // hover / focus target: the whole column, wider than the bar
       out.push(`<rect class="cmp-hit" x="${(x - gap / 2).toFixed(1)}" y="${plotT}" width="${(barW + gap).toFixed(1)}" height="${(plotB - plotT).toFixed(1)}" fill="transparent" tabindex="0" data-tip="${cmpEsc(tip)}"/>`);
     });
-    nameLines[si].forEach((line, li) => text(cx, plotB + 36 + li * 22, line, { size: 18, weight: 600, anchor: 'middle' }));
-    text(cx, plotB + 36 + nameLines[si].length * 22 + 2, cmpPeriod(sc), { size: 14, fill: SLIDE.muted, anchor: 'middle' });
+    nameLines[si].forEach((line, li) => text(cx, plotB + 36 + li * 22, line, { size: nameSize, weight: 600, anchor: 'middle' }));
+    text(cx, plotB + 36 + nameLines[si].length * 22 + 2, periodText(sc), { size: pSize, fill: SLIDE.muted, anchor: 'middle' });
   });
   out.push(`<line x1="${plotL}" x2="${plotR}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="${SLIDE.rule}" stroke-width="1.5"/>`);
   return wrapSvg(out);
@@ -366,7 +469,7 @@ function cmpRenderTable() {
   host.innerHTML = `<table class="data-table">
     <thead><tr><th>Scenario</th><th style="text-align:left">Months used</th>${eqs.map(eq =>
       `<th><span class="cmp-swatch" style="background:${cmpColor(eq)};display:inline-block;vertical-align:-1px;margin-right:6px"></span>${cmpLabel(eq)}</th>`).join('')}</tr></thead>
-    <tbody>${scens.map(sc => `<tr><td>${sc.name}</td><td style="text-align:left;color:var(--text3)">${cmpPeriod(sc)}</td>${eqs.map(eq => {
+    <tbody>${scens.map(sc => `<tr><td>${cmpEsc(sc.name)}</td><td style="text-align:left;color:var(--text3)">${cmpPeriod(sc)}</td>${eqs.map(eq => {
       const v = cmpMaxDD(eq, sc);
       const rec = cmpRecText(cmpRecovery(eq, sc));
       return `<td>${v === null ? 'n/a' : `<span class="${v < 0 ? 'td-dn' : ''}">${cmpPct(v)}</span><span class="cmp-rec">${rec === '–' ? '–' : rec === 'n.r.' ? 'not recovered' : rec + ' mo'}</span>`}</td>`;
@@ -483,7 +586,14 @@ async function cmpInit() {
   if (!stIndexData) return;
   cmpAsOf = stIndexData.as_of ? cmpMonthLabel(stIndexData.as_of.slice(0, 7)) : '';
   cmpLoad();
-  try { await document.fonts.ready; } catch (e) {}
+  // Load the brand fonts before the first layout: label sizes and wrapping are measured with them.
+  try {
+    await Promise.all([document.fonts.load("400 16px Montserrat"), document.fonts.load("600 16px Montserrat"),
+                       document.fonts.load("400 46px 'Playfair Display'")]);
+    await document.fonts.ready;
+  } catch (e) {}
+  // If a font arrives later anyway, lay the slide out again with the real metrics.
+  try { document.fonts.addEventListener('loadingdone', () => cmpRenderChart()); } catch (e) {}
   cmpWireTooltip();
   cmpRender();
   let mode = 'compare';
@@ -492,6 +602,6 @@ async function cmpInit() {
 }
 
 Object.assign(window, { cmpToggleEquity, cmpPresetEquity, cmpToggleScenario, cmpAllScenarios, cmpSetText, cmpResetText,
-  cmpSetLabels, cmpSetRecovery, cmpCopyImage, cmpDownloadPng, cmpDownloadSvg, cmpDownloadCsv, stSetMode });
+  cmpSetLabels, cmpSetRecovery, cmpSetShow, cmpAddCustom, cmpRemoveCustom, cmpCopyImage, cmpDownloadPng, cmpDownloadSvg, cmpDownloadCsv, stSetMode });
 
 stReady.then(cmpInit);
