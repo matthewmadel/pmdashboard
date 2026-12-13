@@ -56,7 +56,8 @@
               <label class="cmp-field"><span>Title</span><input class="mc-input" id="cmp-title" type="text" maxlength="90" oninput="cmpSetText('title', this.value)"></label>
               <label class="cmp-field"><span>Subtitle</span><textarea class="mc-input" id="cmp-subtitle" rows="3" maxlength="160" oninput="cmpSetText('subtitle', this.value)"></textarea></label>
               <label class="cmp-check"><input type="checkbox" id="cmp-labels" onchange="cmpSetLabels(this.checked)"> Show values on bars</label>
-              <div class="cmp-hint" id="cmp-labels-note" style="display:none">Too many bars to label legibly. Turn off some allocations or scenarios, or use the table below.</div>
+              <label class="cmp-check"><input type="checkbox" id="cmp-recovery" onchange="cmpSetRecovery(this.checked)"> Show months to recover</label>
+              <div class="cmp-hint" id="cmp-labels-note" style="display:none">Too many bars to label legibly, so labels are hidden. Turn off some allocations or scenarios, or use the table below.</div>
             </section>
           </aside>
 

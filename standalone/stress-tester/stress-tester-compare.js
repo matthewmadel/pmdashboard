@@ -54,11 +54,13 @@ const cmpState = {
   equity: [60, 70, 80],
   scenarios: null,          // filled from ST_SCENARIOS on init (all historical ones)
   labels: true,
+  recovery: true,
   title: CMP_DEFAULT_TEXT.title,
   subtitle: CMP_DEFAULT_TEXT.subtitle,
 };
 const cmpCache = new Map();   // `${eq}|${scenarioId}` → max drawdown (decimal) or null
 let cmpLabelsTooTight = false;
+let cmpRecTooTight = false;
 let cmpAsOf = '';
 
 /* ── Data ──────────────────────────────────────────────────────────── */
@@ -98,6 +100,24 @@ function cmpMaxDD(eq, sc) {
   return mdd;
 }
 
+// Months to recover, the Custom portfolio view's own measure (stCalcRecovery): months from
+// the scenario start until the blend's value is back to its starting level, counted only
+// after the scenario ends. Returns null (no drawdown), {recovered:true, months} or {recovered:false}.
+const cmpRecCache = new Map();
+function cmpRecovery(eq, sc) {
+  const key = `${eq}|${sc.id}`;
+  if (cmpRecCache.has(key)) return cmpRecCache.get(key);
+  const pos = [];
+  if (eq > 0)   pos.push({ ticker: CMP_EQUITY_INDEX, weight: eq });
+  if (eq < 100) pos.push({ ticker: CMP_BOND_INDEX,   weight: 100 - eq });
+  const r = cmpMaxDD(eq, sc) === null ? null : stCalcRecovery(pos, sc.start, sc.end, 100);
+  cmpRecCache.set(key, r);
+  return r;
+}
+// Short form for the chart row and table: "49", "n.r." (not yet recovered), "–" (no loss to recover)
+const cmpRecText = r => !r ? '–' : r.recovered ? String(r.months) : 'n.r.';
+const cmpRecLong = r => !r ? 'no loss to recover' : r.recovered ? `recovered in ${r.months} months` : 'not yet recovered';
+
 /* ── State ─────────────────────────────────────────────────────────── */
 function cmpLoad() {
   cmpState.scenarios = cmpScenarios().map(s => s.id);
@@ -107,6 +127,7 @@ function cmpLoad() {
       if (Array.isArray(saved.equity)) cmpState.equity = saved.equity.filter(e => CMP_LEVELS.includes(e));
       if (Array.isArray(saved.scenarios)) cmpState.scenarios = saved.scenarios.filter(id => cmpScenarios().some(s => s.id === id));
       if (typeof saved.labels === 'boolean') cmpState.labels = saved.labels;
+      if (typeof saved.recovery === 'boolean') cmpState.recovery = saved.recovery;
       if (typeof saved.title === 'string') cmpState.title = saved.title;
       if (typeof saved.subtitle === 'string') cmpState.subtitle = saved.subtitle;
     }
@@ -146,6 +167,7 @@ function cmpResetText() {
   cmpRender();
 }
 function cmpSetLabels(on) { cmpState.labels = on; cmpRenderChart(); cmpSave(); }
+function cmpSetRecovery(on) { cmpState.recovery = on; cmpRenderChart(); cmpSave(); }
 
 /* ── Mode switch (Allocation comparison ↔ Custom portfolio) ───────────── */
 function stSetMode(mode) {
@@ -181,6 +203,8 @@ function cmpRenderControls() {
   if (t && document.activeElement !== t) t.value = cmpState.title;
   if (s && document.activeElement !== s) s.value = cmpState.subtitle;
   if (l) l.checked = cmpState.labels;
+  const rc = document.getElementById('cmp-recovery');
+  if (rc) rc.checked = cmpState.recovery;
 }
 
 /* ── Slide SVG ─────────────────────────────────────────────────────── */
@@ -206,13 +230,15 @@ function cmpBuildSvg() {
   text(M, 116, cmpState.title, { size: 46, fill: SLIDE.ink, family: SLIDE.display });
   text(M, 156, cmpState.subtitle, { size: 20, fill: SLIDE.ink2 });
 
-  // Footer: hairline, source, wordmark
-  const footY = H - 78;
+  // Footer: hairline + source / method notes (the recovery line is written once we know the row is shown)
+  const footY = H - 96;
   out.push(`<line x1="${M}" x2="${W - M}" y1="${footY}" y2="${footY}" stroke="${SLIDE.grid}" stroke-width="1"/>`);
-  text(M, footY + 30, `Source: MSCI ACWI (Net) and Bloomberg US Aggregate monthly total returns; blends rebalanced monthly. Data through ${cmpAsOf}.`, { size: 13, fill: SLIDE.muted });
-  text(M, footY + 50, 'Maximum drawdown is the largest peak-to-trough decline in month-end value within each scenario window. Past performance does not guarantee future results.', { size: 13, fill: SLIDE.muted });
+  text(M, footY + 28, `Source: MSCI ACWI (Net) and Bloomberg US Aggregate monthly total returns; blends rebalanced monthly. Data through ${cmpAsOf}.`, { size: 13, fill: SLIDE.muted });
+  text(M, footY + 47, 'Maximum drawdown is the largest peak-to-trough decline in month-end value within each scenario window.', { size: 13, fill: SLIDE.muted });
+  const footLast = note => text(M, footY + 66, (note ? note + ' ' : '') + 'Past performance does not guarantee future results.', { size: 13, fill: SLIDE.muted });
 
   if (!eqs.length || !scens.length) {
+    footLast('');
     text(W / 2, H / 2, !eqs.length ? 'Select at least one allocation' : 'Select at least one scenario', { size: 22, fill: SLIDE.muted, anchor: 'middle' });
     return wrapSvg(out);
   }
@@ -228,10 +254,10 @@ function cmpBuildSvg() {
     lx += w;
   }
 
-  // Plot geometry
-  const plotL = M + 64, plotR = W - M;
+  // Plot geometry (left gutter holds the y ticks and the "Months to recover" row title)
+  const plotL = M + 84, plotR = W - M;
   // Scenario names wrap onto two lines when wider than their column (e.g. "Great Financial Crisis").
-  const colW = (W - M - (M + 64)) / scens.length - 16;
+  const colW = (plotR - plotL) / scens.length - 16;
   const nameLines = scens.map(sc => {
     if (cmpTextWidth(sc.name, 18, 600) <= colW) return [sc.name];
     const words = sc.name.split(' ');
@@ -244,7 +270,29 @@ function cmpBuildSvg() {
     return best;
   });
   const twoLine = nameLines.some(l => l.length > 1);
-  const plotT = ly + 44, plotB = footY - (twoLine ? 118 : 96);
+
+  // Bar geometry (needed first: the recovery row only shows if every number fits over its bar)
+  const bandW = (plotR - plotL) / scens.length;
+  const gap = 4;
+  const barW = Math.min(64, (bandW * 0.8 - gap * (eqs.length - 1)) / eqs.length);
+  const groupW = barW * eqs.length + gap * (eqs.length - 1);
+  const room = barW + gap + 2;
+  const recTexts = scens.flatMap(sc => eqs.map(eq => cmpRecText(cmpRecovery(eq, sc))));
+  const recSize = [16, 15, 14, 13].find(s => recTexts.every(t => cmpTextWidth(t, s, 600) <= room));
+  const showRec = cmpState.recovery && !!recSize;
+  cmpRecTooTight = cmpState.recovery && !recSize;
+
+  // Months-to-recover row sits above the zero line, which moves down to make room for it.
+  const recY = ly + 66;
+  const plotT = showRec ? recY + 34 : ly + 44;
+  const plotB = footY - (twoLine ? 112 : 90);
+  if (showRec) {
+    out.push(`<rect x="${plotL}" y="${recY - 24}" width="${plotR - plotL}" height="36" fill="#f3f5f0"/>`);
+    text(plotL - 14, recY - 9, 'Months to', { size: 13, weight: 600, fill: SLIDE.ink2, anchor: 'end' });
+    text(plotL - 14, recY + 7, 'recover', { size: 13, weight: 600, fill: SLIDE.ink2, anchor: 'end' });
+  }
+  const anyNR = showRec && recTexts.includes('n.r.');
+  footLast(showRec ? 'Months to recover: from scenario start until the blend regains its starting value' + (anyNR ? '; n.r. = not yet recovered.' : '.') : '');
   const values = scens.flatMap(sc => eqs.map(eq => cmpMaxDD(eq, sc))).filter(v => v !== null);
   const minV = Math.min(-0.05, ...values);
   const step = minV > -0.2 ? 0.05 : 0.1;
@@ -260,13 +308,8 @@ function cmpBuildSvg() {
   }
 
   // Bars: grouped by scenario, ordered by equity inside each group
-  const bandW = (plotR - plotL) / scens.length;
-  const gap = 4;
-  const barW = Math.min(64, (bandW * 0.8 - gap * (eqs.length - 1)) / eqs.length);
-  const groupW = barW * eqs.length + gap * (eqs.length - 1);
   const y0 = y(0);
   // One label size for the whole chart: the largest at which every value fits under its bar.
-  const room = barW + gap + 2;
   const allLabels = values.filter(v => v < 0).map(v => cmpPct(v));
   // All or nothing: if they can't all be read at 13px, the slide shows none (the table has every value).
   const labelSize = [16, 15, 14, 13].find(s => allLabels.every(l => cmpTextWidth(l, s, 600) <= room));
@@ -278,7 +321,9 @@ function cmpBuildSvg() {
     eqs.forEach((eq, bi) => {
       const v = cmpMaxDD(eq, sc);
       const x = gx + bi * (barW + gap);
-      const tip = `${sc.name} · ${cmpLabel(eq)}: ${v === null ? 'no data' : cmpPct(v)}`;
+      const rec = cmpRecovery(eq, sc);
+      const tip = `${sc.name} · ${cmpLabel(eq)}: ${v === null ? 'no data' : cmpPct(v) + ' · ' + cmpRecLong(rec)}`;
+      if (showRec) text(x + barW / 2, recY, cmpRecText(rec), { size: recSize, weight: 600, fill: SLIDE.ink, anchor: 'middle' });
       if (v === null) {
         text(x + barW / 2, y0 + 22, 'n/a', { size: 12, fill: SLIDE.muted, anchor: 'middle' });
       } else if (v < 0) {
@@ -309,7 +354,7 @@ function cmpRenderChart() {
   if (!slide || !stIndexData) return;
   slide.querySelector('.cmp-svg-host').innerHTML = cmpBuildSvg();
   const note = document.getElementById('cmp-labels-note');
-  if (note) note.style.display = cmpLabelsTooTight ? '' : 'none';
+  if (note) note.style.display = (cmpLabelsTooTight || cmpRecTooTight) ? '' : 'none';
 }
 
 function cmpRenderTable() {
@@ -323,7 +368,8 @@ function cmpRenderTable() {
       `<th><span class="cmp-swatch" style="background:${cmpColor(eq)};display:inline-block;vertical-align:-1px;margin-right:6px"></span>${cmpLabel(eq)}</th>`).join('')}</tr></thead>
     <tbody>${scens.map(sc => `<tr><td>${sc.name}</td><td style="text-align:left;color:var(--text3)">${cmpPeriod(sc)}</td>${eqs.map(eq => {
       const v = cmpMaxDD(eq, sc);
-      return `<td class="${v === null ? '' : v < 0 ? 'td-dn' : ''}">${v === null ? 'n/a' : cmpPct(v)}</td>`;
+      const rec = cmpRecText(cmpRecovery(eq, sc));
+      return `<td>${v === null ? 'n/a' : `<span class="${v < 0 ? 'td-dn' : ''}">${cmpPct(v)}</span><span class="cmp-rec">${rec === '–' ? '–' : rec === 'n.r.' ? 'not recovered' : rec + ' mo'}</span>`}</td>`;
     }).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
@@ -423,8 +469,11 @@ async function cmpDownloadSvg() { cmpDownload(new Blob([await cmpExportSvg()], {
 function cmpDownloadCsv() {
   const eqs = cmpState.equity.slice().sort((a, b) => a - b);
   const scens = cmpScenarios().filter(s => cmpState.scenarios.includes(s.id));
-  const rows = [['Scenario', 'Months used', ...eqs.map(cmpLabel)]];
-  scens.forEach(sc => rows.push([sc.name, cmpPeriod(sc), ...eqs.map(eq => { const v = cmpMaxDD(eq, sc); return v === null ? '' : (v * 100).toFixed(2); })]));
+  const rows = [['Scenario', 'Months used',
+    ...eqs.map(eq => `${cmpLabel(eq)}: max drawdown %`), ...eqs.map(eq => `${cmpLabel(eq)}: months to recover`)]];
+  scens.forEach(sc => rows.push([sc.name, cmpPeriod(sc),
+    ...eqs.map(eq => { const v = cmpMaxDD(eq, sc); return v === null ? '' : (v * 100).toFixed(2); }),
+    ...eqs.map(eq => { const r = cmpRecovery(eq, sc); return !r ? '' : r.recovered ? String(r.months) : 'not recovered'; })]));
   const csv = rows.map(r => r.map(c => /[",]/.test(c) ? `"${String(c).replace(/"/g, '""')}"` : c).join(',')).join('\n');
   cmpDownload(new Blob([csv], { type: 'text/csv' }), cmpFileBase() + '.csv');
 }
@@ -443,6 +492,6 @@ async function cmpInit() {
 }
 
 Object.assign(window, { cmpToggleEquity, cmpPresetEquity, cmpToggleScenario, cmpAllScenarios, cmpSetText, cmpResetText,
-  cmpSetLabels, cmpCopyImage, cmpDownloadPng, cmpDownloadSvg, cmpDownloadCsv, stSetMode });
+  cmpSetLabels, cmpSetRecovery, cmpCopyImage, cmpDownloadPng, cmpDownloadSvg, cmpDownloadCsv, stSetMode });
 
 stReady.then(cmpInit);
