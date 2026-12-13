@@ -1,6 +1,19 @@
 # Stress Tester
 
-Replays a weighted portfolio of indices through historical stress periods using actual monthly index returns.
+Shows the trade-off in taking equity risk by replaying portfolios through historical stress periods using actual monthly index returns. It has two views, switched at the top right.
+
+### Allocation comparison (default)
+
+Maximum peak-to-trough drawdown of MSCI ACWI (Net) / Bloomberg US Agg blends, from 0/100 to 100/0 in 5% steps, across the historical scenarios.
+
+- **Toggles:** switch any number of allocations and scenarios on or off. Quick picks are 60 · 70 · 80, every 20%, all, and clear.
+- **Chart:** a 16:9 slide (title, subtitle, legend, source note and wordmark) in the Hirtle brand. Bars are grouped by scenario and shaded light to dark by equity share. Value labels appear when every bar can be labelled legibly. The title and subtitle are editable.
+- **Export:** **Copy image** puts a 3200×1800 PNG on the clipboard to paste straight into PowerPoint. **PNG** and **SVG** download files, and **CSV** downloads the table. The exported image embeds the brand fonts.
+- **Calculation:** the same as the Custom portfolio view's max drawdown. Blends are rebalanced monthly, from the first full month after the scenario start through the scenario end month.
+
+Selections and slide text are remembered in the browser (`st_compare_v1`).
+
+### Custom portfolio
 
 - **Scenarios:** COVID crash, 2022 rate shock, GFC, EU debt crisis, China/oil 2015–16, dot-com crash, Asian crisis, or a custom date range.
 - **Results:** max drawdown (and its $ P&L on the entered portfolio value), recovery date to the high-water mark (or "not recovered" with the current gap), a contribution-to-return chart, a portfolio NAV path (scenario in red, recovery in green), and a position detail table.
@@ -13,7 +26,8 @@ Replays a weighted portfolio of indices through historical stress periods using 
 | `index.html` | Page layout and app bar |
 | `config.js` | `TOOL_CONFIG`: data locations (the only file to edit when deploying) |
 | `stress-tester.css` | Styles: design tokens, tool styles, app shell |
-| `stress-tester.js` | Data loading, calculations, charts |
+| `stress-tester.js` | Data loading, calculations, Custom portfolio view |
+| `stress-tester-compare.js` | Allocation comparison view: drawdown grid, slide chart, exports |
 | `vendor/d3.v7.8.5.min.js` | d3 (bundled, so no CDN access is needed) |
 | `vendor/fonts/` | Montserrat and Playfair Display (SIL Open Font License; licence texts included) |
 | `data/Returns.csv` | Source monthly index returns |

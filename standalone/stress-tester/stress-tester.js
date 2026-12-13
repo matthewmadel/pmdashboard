@@ -629,4 +629,4 @@ window.stReRun           = stReRun;
    INIT
 ══════════════════════════════════════════════════════════════════════ */
 themeInit();
-stBoot();
+const stReady = stBoot();   // stress-tester-compare.js waits on this

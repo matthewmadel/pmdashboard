@@ -24,10 +24,61 @@
             <div class="page-title">Stress Tester <span class="page-title-badge">Tool</span></div>
             <div class="page-subtitle">Historical scenario analysis · monthly index returns from Index Returns data</div>
           </div>
-          <div class="page-controls"></div>
+          <div class="page-controls">
+            <div class="pill-group" id="st-mode-pills">
+              <div class="pill active" data-mode="compare" onclick="stSetMode('compare')">Allocation comparison</div>
+              <div class="pill" data-mode="portfolio" onclick="stSetMode('portfolio')">Custom portfolio</div>
+            </div>
+          </div>
         </div>
 
-        <div class="st-layout">
+        <!-- ══ Allocation comparison: ACWI / Agg blends × scenarios ══ -->
+        <div class="cmp-layout" id="cmp-layout">
+          <aside class="cmp-left">
+            <section class="cmp-section">
+              <div class="cmp-head"><div class="st-lbl">Allocations <span class="cmp-hint">ACWI / Agg</span></div><span class="cmp-hint" id="cmp-alloc-count"></span></div>
+              <div class="cmp-chip-grid" id="cmp-alloc-chips"></div>
+              <div class="cmp-quick">
+                <button onclick="cmpPresetEquity('core')">60 · 70 · 80</button>
+                <button onclick="cmpPresetEquity('range')">Every 20%</button>
+                <button onclick="cmpPresetEquity('all')">All</button>
+                <button onclick="cmpPresetEquity('none')">Clear</button>
+              </div>
+            </section>
+            <section class="cmp-section">
+              <div class="cmp-head"><div class="st-lbl">Scenarios</div>
+                <div class="cmp-quick cmp-quick-inline"><button onclick="cmpAllScenarios(true)">All</button><button onclick="cmpAllScenarios(false)">None</button></div></div>
+              <div id="cmp-scen-list"></div>
+            </section>
+            <section class="cmp-section">
+              <div class="cmp-head"><div class="st-lbl">Slide text</div>
+                <div class="cmp-quick cmp-quick-inline"><button onclick="cmpResetText()">Reset</button></div></div>
+              <label class="cmp-field"><span>Title</span><input class="mc-input" id="cmp-title" type="text" maxlength="90" oninput="cmpSetText('title', this.value)"></label>
+              <label class="cmp-field"><span>Subtitle</span><textarea class="mc-input" id="cmp-subtitle" rows="3" maxlength="160" oninput="cmpSetText('subtitle', this.value)"></textarea></label>
+              <label class="cmp-check"><input type="checkbox" id="cmp-labels" onchange="cmpSetLabels(this.checked)"> Show values on bars</label>
+              <div class="cmp-hint" id="cmp-labels-note" style="display:none">Too many bars to label legibly. Turn off some allocations or scenarios, or use the table below.</div>
+            </section>
+          </aside>
+
+          <div class="cmp-right">
+            <div class="cmp-toolbar">
+              <div><div class="cmp-toolbar-title">Slide preview</div><div class="cmp-hint">16:9, exports exactly as shown · hover a bar for its value</div></div>
+              <div class="cmp-actions">
+                <button class="cmp-btn primary" onclick="cmpCopyImage(this)">Copy image</button>
+                <button class="cmp-btn" onclick="cmpDownloadPng()">PNG</button>
+                <button class="cmp-btn" onclick="cmpDownloadSvg()">SVG</button>
+              </div>
+            </div>
+            <div class="cmp-slide" id="cmp-slide"><div class="cmp-svg-host"></div><div class="cmp-tip" id="cmp-tip" role="status"></div></div>
+            <div class="cmp-toolbar">
+              <div class="cmp-toolbar-title">Maximum drawdown table</div>
+              <div class="cmp-actions"><button class="cmp-btn" onclick="cmpDownloadCsv()">CSV</button></div>
+            </div>
+            <div class="data-table-wrap" id="cmp-table"></div>
+          </div>
+        </div>
+
+        <div class="st-layout" id="st-layout" style="display:none">
 
           <!-- ── Left: Portfolio Builder ── -->
           <div class="st-left">
@@ -97,5 +148,6 @@
 </div>
 </div>
 <script src="stress-tester.js"></script>
+<script src="stress-tester-compare.js"></script>
 </body>
 </html>
