@@ -1,23 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Index Returns</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Cormorant+Garamond:wght@400;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script>
-  // ── Configuration ── the only lines to change when deploying this tool elsewhere.
-  window.TOOL_CONFIG = {
-    // Monthly index returns ({ as_of, benchmarks: [{ name, group, data: [{ d, r }] }] }),
-    // built from Returns.csv by pipeline/convert_returns.py.
-    returnsUrl: '../../returns_data.json',
-  };
+  // Apply the saved theme before first paint (light unless the user picked dark).
+  try { if (localStorage.getItem('ir_theme') === 'dark') document.documentElement.removeAttribute('data-theme'); } catch (e) {}
 </script>
+<script src="config.js"></script>
+<script src="vendor/d3.v7.8.5.min.js"></script>
 <link rel="stylesheet" href="index-returns.css">
 </head>
 <body>
+<div class="app">
+<header class="app-bar">
+  <div class="app-brand"><span class="app-mark">I</span><span class="app-name">Index Returns</span><span class="app-tag">Trailing, calendar-year and custom-period returns</span></div>
+  <div class="app-actions"><button class="theme-btn" onclick="themeNext()" title="Switch theme"><span class="theme-dot"></span><span id="theme-label">LIGHT</span></button></div>
+</header>
 <div class="tool-shell" id="page-benchmark-returns">
         <div class="page-header">
           <div class="page-title-group">
@@ -25,7 +25,6 @@
             <div class="page-subtitle" id="br-subtitle">26 benchmarks · loading…</div>
           </div>
           <div class="page-controls" style="display:flex;align-items:center;gap:12px;">
-            <button class="theme-btn" onclick="themeNext()" title="Switch theme"><span class="theme-dot"></span><span id="theme-label">DARK</span></button>
             <button class="fred-export-btn" onclick="brExportAllCSV()" style="white-space:nowrap;">Export All Series ↓</button>
             <div class="pill-group" id="br-tab-pills">
               <div class="pill active" onclick="brTab('trailing',this)">Trailing Returns</div>
@@ -95,6 +94,7 @@
           </div>
 
         </div>
+</div>
 </div>
 <script src="index-returns.js"></script>
 </body>

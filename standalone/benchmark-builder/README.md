@@ -14,10 +14,33 @@ A blend's monthly return is the weighted average of its components' monthly retu
 
 | File | Purpose |
 |---|---|
-| `index.html` | Page layout, `TOOL_CONFIG` |
-| `benchmark-builder.css` | Styles (dark + light theme) |
-| `benchmark-builder.js` | Data loading, blending, return math, tables |
+| `index.html` | Page layout and app bar |
+| `config.js` | `TOOL_CONFIG`: data locations (the only file to edit when deploying) |
+| `benchmark-builder.css` | Styles: design tokens, tool styles, app shell |
+| `benchmark-builder.js` | Data loading, calculations, charts |
+| `vendor/d3.v7.8.5.min.js` | d3 (bundled, so no CDN access is needed) |
+| `data/Returns.csv` | Source monthly index returns |
+| `data/returns_data.json` | Converted file the page loads |
+| `pipeline/convert_returns.py` | Rebuilds `data/returns_data.json` from `data/Returns.csv` |
 
-## Setup
+## Run it
 
-Set `returnsUrl` in `index.html` to a monthly index returns file (`returns_data.json`, built by the Index Returns tool's `pipeline/convert_returns.py`). Set `stressTesterUrl` to the Stress Tester's `index.html`, or to `null` if it isn't deployed alongside. Then serve the folder over HTTP and open `index.html`.
+```bash
+python -m http.server 8000
+# open http://localhost:8000
+```
+
+The page fetches `data/` over HTTP, so open it through a web server, not by double-clicking `index.html`.
+
+`stressTesterUrl` in `config.js` points at the Stress Tester for the **→ Stress Tester** button. It works when both tools are served from the same site as sibling folders (`…/benchmark-builder/` and `…/stress-tester/`); set it to `null` otherwise.
+
+## Refresh the data
+
+1. Update `data/Returns.csv`: column A has month-end dates (newest first), row 1 has index names, and the cells are percentages such as `-7.18%`. Group assignments and short display names live in `convert_returns.py`.
+2. Run `python pipeline/convert_returns.py`. It rewrites `data/returns_data.json`.
+
+Index return data is licensed by its providers (MSCI, S&P, FTSE Russell, Bloomberg, HFR, …); confirm the firm's licenses cover hosting it here.
+
+## Theme
+
+Light by default, with a dark option (stored in localStorage as `bb_theme`). Colours are CSS variables at the top of `benchmark-builder.css`; `--accent` is this tool's colour. The app bar styles are in the **APP SHELL** section at the end of the file.

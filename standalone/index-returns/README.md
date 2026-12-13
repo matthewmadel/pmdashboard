@@ -13,15 +13,31 @@ All figures compound monthly returns only.
 
 | File | Purpose |
 |---|---|
-| `index.html` | Page layout, `TOOL_CONFIG` |
-| `index-returns.css` | Styles (dark + light theme) |
-| `index-returns.js` | Data loading, return math, tables, CSV export |
-| `pipeline/convert_returns.py` | Converts `Returns.csv` into `returns_data.json` |
+| `index.html` | Page layout and app bar |
+| `config.js` | `TOOL_CONFIG`: data locations (the only file to edit when deploying) |
+| `index-returns.css` | Styles: design tokens, tool styles, app shell |
+| `index-returns.js` | Data loading, calculations, charts |
+| `vendor/d3.v7.8.5.min.js` | d3 (bundled, so no CDN access is needed) |
+| `data/Returns.csv` | Source monthly index returns |
+| `data/returns_data.json` | Converted file the page loads |
+| `pipeline/convert_returns.py` | Rebuilds `data/returns_data.json` from `data/Returns.csv` |
 
-## Setup
+## Run it
 
-1. Export monthly total returns to `Returns.csv`: column A has month-end dates (newest first), row 1 has index names, and the cells are percentages such as `-7.18%`. Group assignments and short display names live in `convert_returns.py`.
-2. Run `python pipeline/convert_returns.py` in the folder holding `Returns.csv`. It writes `returns_data.json`.
-3. Set `returnsUrl` in `index.html` to that file, serve the folder over HTTP, and open `index.html`.
+```bash
+python -m http.server 8000
+# open http://localhost:8000
+```
 
-Index return data is licensed by its providers (MSCI, S&P, FTSE Russell, Bloomberg, HFR, …), so source it under your own licenses.
+The page fetches `data/` over HTTP, so open it through a web server, not by double-clicking `index.html`.
+
+## Refresh the data
+
+1. Update `data/Returns.csv`: column A has month-end dates (newest first), row 1 has index names, and the cells are percentages such as `-7.18%`. Group assignments and short display names live in `convert_returns.py`.
+2. Run `python pipeline/convert_returns.py`. It rewrites `data/returns_data.json`.
+
+Index return data is licensed by its providers (MSCI, S&P, FTSE Russell, Bloomberg, HFR, …); confirm the firm's licenses cover hosting it here.
+
+## Theme
+
+Light by default, with a dark option (stored in localStorage as `ir_theme`). Colours are CSS variables at the top of `index-returns.css`; `--accent` is this tool's colour. The app bar styles are in the **APP SHELL** section at the end of the file.

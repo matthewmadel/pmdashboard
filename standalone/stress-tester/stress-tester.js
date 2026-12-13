@@ -1,25 +1,24 @@
 /* ══════════════════════════════════════════════════════════════════════
-   STRESS TESTER — standalone build
-   Carved out of the PM Dashboard (index.html). This folder is self-contained:
-   it loads only its own files, d3 from cdnjs, and the data file(s) named in
-   window.TOOL_CONFIG (see index.html).
+   STRESS TESTER 
+   Self-contained: loads only files in this repo (config.js, vendor/d3,
+   and the data file(s) named in window.TOOL_CONFIG).
    Historical scenario analysis on monthly index returns.
 ══════════════════════════════════════════════════════════════════════ */
 
 /* ══════════════════════════════════════════════════════════════════════
-   THEME  dark ↔ light  (same storage key as the dashboard, so they stay in sync)
+   THEME  light ↔ dark  (light is the default; choice stored per tool)
 ══════════════════════════════════════════════════════════════════════ */
-const THEME_KEY = 'pm_theme';
+const THEME_KEY = 'st_theme';
 const THEMES = [
-  { key: 'dark',  label: 'DARK'  },
   { key: 'light', label: 'LIGHT' },
+  { key: 'dark',  label: 'DARK'  },
 ];
 let themeIdx = 0;
 
 function themeApply(idx) {
   const t = THEMES[idx];
   if (t.key === 'dark') document.documentElement.removeAttribute('data-theme');
-  else document.documentElement.setAttribute('data-theme', 'cream');
+  else document.documentElement.setAttribute('data-theme', 'light');
   const lbl = document.getElementById('theme-label');
   if (lbl) lbl.textContent = t.label;
   try { localStorage.setItem(THEME_KEY, t.key); } catch (e) {}
@@ -32,24 +31,24 @@ function themeNext() {
 }
 
 function themeInit() {
-  let saved = 'dark';
-  try { saved = localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) {}
+  let saved = 'light';
+  try { saved = localStorage.getItem(THEME_KEY) || 'light'; } catch (e) {}
   themeIdx = Math.max(0, THEMES.findIndex(t => t.key === saved));
   themeApply(themeIdx);
 }
 
 function chartColor(key) {
-  const light = document.documentElement.dataset.theme === 'cream';
+  const light = document.documentElement.dataset.theme === 'light';
   const map = {
-    line:       light ? '#1a5cc0'              : 'var(--amber)',
-    lineHex:    light ? '#1a5cc0'              : '#d4a44c',
-    area:       light ? 'rgba(26,92,192,0.10)' : 'rgba(212,164,76,0.12)',
+    line:       light ? '#6d4bd8'              : 'var(--amber)',
+    lineHex:    light ? '#6d4bd8'              : '#a08cff',
+    area:       light ? 'rgba(109,75,216,0.1)' : 'rgba(160,140,255,0.14)',
     grid:       light ? 'rgba(0,0,0,0.07)'     : 'rgba(255,255,255,0.05)',
     zero:       light ? 'rgba(0,0,0,0.20)'     : 'rgba(255,255,255,0.15)',
     crosshair:  light ? 'rgba(0,0,0,0.15)'     : 'rgba(255,255,255,0.15)',
     axis:       light ? 'rgba(0,0,0,0.08)'     : 'rgba(255,255,255,0.08)',
     tickText:   light ? 'rgba(0,0,0,0.40)'     : 'rgba(255,255,255,0.30)',
-    tooltipVal: light ? '#1a5cc0'              : 'var(--amber)',
+    tooltipVal: light ? '#6d4bd8'              : 'var(--amber)',
     refLine:    light ? 'rgba(0,0,0,0.20)'     : 'rgba(255,255,255,0.20)',
     refText:    light ? 'rgba(0,0,0,0.30)'     : 'rgba(255,255,255,0.30)',
     recession:  light ? 'rgba(0,0,0,0.04)'     : 'rgba(255,255,255,0.03)',
@@ -484,7 +483,7 @@ function stDrawContribChart(results) {
   const yScale = d3.scaleBand().domain(sorted.map(r => r.ticker)).range([0, ih]).padding(0.22);
 
   g.append('line').attr('x1', xScale(0)).attr('x2', xScale(0)).attr('y1', 0).attr('y2', ih)
-    .attr('stroke', 'rgba(255,255,255,0.15)').attr('stroke-width', 1).attr('stroke-dasharray', '3 2');
+    .attr('stroke', chartColor('zero')).attr('stroke-width', 1).attr('stroke-dasharray', '3 2');
 
   sorted.forEach(r => {
     const x0 = xScale(Math.min(0, r.contrib));
@@ -496,17 +495,17 @@ function stDrawContribChart(results) {
     const lx = r.contrib >= 0 ? xScale(r.contrib) + 4 : xScale(0) - 4;
     g.append('text').attr('x', lx).attr('y', yScale(r.ticker) + yScale.bandwidth()/2 + 3)
       .attr('text-anchor', r.contrib >= 0 ? 'start' : 'end')
-      .attr('fill', color).attr('font-size', 9).attr('font-family', "'IBM Plex Mono'")
+      .attr('fill', color).attr('font-size', 9).attr('font-family', "ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace")
       .text((r.contrib>=0?'+':'')+(r.contrib*100).toFixed(2)+'%');
   });
 
   g.append('g').call(d3.axisLeft(yScale).tickSize(0))
     .call(ax => ax.select('.domain').remove())
-    .selectAll('text').attr('fill', 'var(--text3)').attr('font-size', 9).attr('font-family', "'IBM Plex Mono'");
+    .selectAll('text').attr('fill', 'var(--text3)').attr('font-size', 9).attr('font-family', "ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace");
   g.append('g').attr('transform', `translate(0,${ih})`).call(
     d3.axisBottom(xScale).ticks(5).tickFormat(d => (d*100).toFixed(1)+'%').tickSize(3)
   ).call(ax => ax.select('.domain').remove())
-    .selectAll('text').attr('fill', 'var(--text3)').attr('font-size', 8).attr('font-family', "'IBM Plex Mono'");
+    .selectAll('text').attr('fill', 'var(--text3)').attr('font-size', 8).attr('font-family', "ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace");
 }
 
 /* ── Portfolio NAV time series ──────────────────────────────────────── */
@@ -539,7 +538,7 @@ function stDrawNavChart(series, endDate) {
     g.append('line').attr('x1',0).attr('x2',iw).attr('y1',yScale(100)).attr('y2',yScale(100))
       .attr('stroke',chartColor('refLine')).attr('stroke-width',1).attr('stroke-dasharray','4 3');
     g.append('text').attr('x', iw - 2).attr('y', yScale(100) - 3)
-      .attr('text-anchor','end').attr('fill',chartColor('refText')).attr('font-size',7).attr('font-family',"'IBM Plex Mono'")
+      .attr('text-anchor','end').attr('fill',chartColor('refText')).attr('font-size',7).attr('font-family',"ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace")
       .text('HWM 100');
   }
 
@@ -549,9 +548,9 @@ function stDrawNavChart(series, endDate) {
     if (endPt) {
       const ex = xScale(new Date(endPt.date + 'T12:00:00'));
       g.append('line').attr('x1',ex).attr('x2',ex).attr('y1',0).attr('y2',ih)
-        .attr('stroke','rgba(255,255,255,0.2)').attr('stroke-width',1).attr('stroke-dasharray','3 2');
+        .attr('stroke',chartColor('refLine')).attr('stroke-width',1).attr('stroke-dasharray','3 2');
       g.append('text').attr('x', ex + 3).attr('y', 10)
-        .attr('fill','rgba(255,255,255,0.3)').attr('font-size',7).attr('font-family',"'IBM Plex Mono'")
+        .attr('fill',chartColor('refText')).attr('font-size',7).attr('font-family',"ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace")
         .text('scenario end');
     }
   }
@@ -592,16 +591,16 @@ function stDrawNavChart(series, endDate) {
 
   g.append('g').attr('transform',`translate(0,${ih})`).call(
     d3.axisBottom(xScale).ticks(5).tickFormat(d3.timeFormat('%b %y')).tickSize(3)
-  ).call(ax=>ax.select('.domain').remove()).selectAll('text').attr('fill','var(--text3)').attr('font-size',8).attr('font-family',"'IBM Plex Mono'");
+  ).call(ax=>ax.select('.domain').remove()).selectAll('text').attr('fill','var(--text3)').attr('font-size',8).attr('font-family',"ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace");
   g.append('g').call(
     d3.axisLeft(yScale).ticks(5).tickFormat(d=>d.toFixed(0)).tickSize(3)
-  ).call(ax=>ax.select('.domain').remove()).selectAll('text').attr('fill','var(--text3)').attr('font-size',8).attr('font-family',"'IBM Plex Mono'");
+  ).call(ax=>ax.select('.domain').remove()).selectAll('text').attr('fill','var(--text3)').attr('font-size',8).attr('font-family',"ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace");
 
   // Hover
   wrap.style.position = 'relative';
-  const vline = g.append('line').attr('y1',0).attr('y2',ih).attr('stroke','rgba(255,255,255,0.15)').attr('stroke-width',1).style('display','none');
-  const dot   = g.append('circle').attr('r',3).attr('fill','rgba(255,255,255,0.7)').style('display','none');
-  const htip  = (() => { const el = document.createElement('div'); Object.assign(el.style,{position:'absolute',pointerEvents:'none',opacity:'0',background:'var(--bg4)',border:'1px solid var(--border2)',padding:'6px 10px',borderRadius:'4px',fontFamily:"'IBM Plex Mono'",fontSize:'10px',zIndex:'50',whiteSpace:'nowrap',transition:'opacity 0.1s',boxShadow:'0 4px 20px rgba(0,0,0,0.5)',lineHeight:'1.6'}); wrap.appendChild(el); return el; })();
+  const vline = g.append('line').attr('y1',0).attr('y2',ih).attr('stroke',chartColor('crosshair')).attr('stroke-width',1).style('display','none');
+  const dot   = g.append('circle').attr('r',3).attr('fill','var(--text2)').style('display','none');
+  const htip  = (() => { const el = document.createElement('div'); Object.assign(el.style,{position:'absolute',pointerEvents:'none',opacity:'0',background:'var(--bg4)',border:'1px solid var(--border2)',padding:'6px 10px',borderRadius:'4px',fontFamily:"ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace",fontSize:'10px',zIndex:'50',whiteSpace:'nowrap',transition:'opacity 0.1s',boxShadow:'0 4px 20px rgba(0,0,0,0.5)',lineHeight:'1.6'}); wrap.appendChild(el); return el; })();
   svg.on('mousemove', function(event) {
     const [mx] = d3.pointer(event, g.node());
     const idx  = Math.max(0, Math.min(vals.length-1, d3.bisectLeft(dateObjs, xScale.invert(mx))));

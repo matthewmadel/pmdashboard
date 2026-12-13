@@ -1,7 +1,6 @@
-# Example GitHub Actions workflow that refreshes the FRED data file every weekday.
-# To use it: copy to .github/workflows/update_fred_data.yml in the repo that hosts
-# this tool, add a FRED_API_KEY repository secret (free key from
-# https://fred.stlouisfed.org/docs/api/api_key.html), and adjust TOOL_DIR.
+# Example GitHub Actions workflow that refreshes data/economic_data.json every weekday.
+# To use it: move this file to .github/workflows/update_fred_data.yml and add a
+# FRED_API_KEY repository secret (free key: https://fred.stlouisfed.org/docs/api/api_key.html).
 name: Update FRED data
 
 on:
@@ -15,35 +14,24 @@ on:
 permissions:
   contents: write
 
-env:
-  TOOL_DIR: fred-econ-data          # folder containing index.html / fred.js
-
 jobs:
   update:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
       - run: pip install requests
-
-      # fred_fetch.py reads/writes economic_data.json in the working directory,
-      # so run it from data/ and point TOOL_CONFIG.dataUrl at 'data/economic_data.json'.
-      # First run on an empty data/ folder: add `--start 1990-01-01`.
       - name: Fetch FRED data
-        working-directory: ${{ env.TOOL_DIR }}/data
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-        run: python ../pipeline/fred_fetch.py
-
+        run: python pipeline/fred_fetch.py
       - name: Commit updated data
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add "$TOOL_DIR/data/economic_data.json"
+          git add data/economic_data.json
           git diff --staged --quiet || git commit -m "data: FRED update $(date -u +%Y-%m-%d)"
           git pull --rebase origin main
           git push

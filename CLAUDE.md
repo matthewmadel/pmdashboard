@@ -22,11 +22,12 @@ The entire application lives in two files:
 
 ### Standalone carve-out (`standalone/`) and Tools Lab (`tools-lab.html`)
 
-`standalone/` holds a **second, independent copy** of four tools, each a self-contained folder (own `index.html` / CSS / JS, no shared files) intended for transfer to another org: `fred-econ-data/` (all Macro/FRED series pages + Yield Curve Visualizer), `stress-tester/`, `index-returns/`, `benchmark-builder/`. Data paths are set per tool in a `window.TOOL_CONFIG` block in its `index.html` (defaults point at `../../economic_data.json` / `../../returns_data.json` in this repo). `standalone/README.md` documents config, data pipelines and browser storage.
+Four tools (`fred-econ-data`, `stress-tester`, `index-returns`, `benchmark-builder`) are being carved out for transfer to another org. **Their source of truth is the sibling folder `../pm-tools/`**: one independent Git repo per tool, each with its own data, `config.js`, bundled d3 and its own app shell and theme.
 
-- These copies do **not** sync with `index.html`. A fix to one of these tools in the dashboard must be repeated in its `standalone/` folder (and vice versa).
-- Benchmark Builder → Stress Tester hand-off in the standalone build goes through localStorage key `st_handoff_positions`.
-- `tools-lab.html` is the test harness (dashboard only, not part of the carve-out): it loads each standalone tool in an isolated iframe. It's reached from the **TOOLS LAB** header button and requires the same `pm_auth` session flag as the dashboard.
+- `standalone/` here is a **generated preview mirror** of those repos, written by `../pm-tools/sync_to_dashboard.py`. Never edit it by hand. Its `config.js` files point at this repo's `economic_data.json` / `returns_data.json`.
+- `tools-lab.html` is a plain, unstyled page with four links to the mirror. It's reached from the **TOOLS LAB** header button and requires the same `pm_auth` session flag as the dashboard.
+- The carve-out does **not** sync with `index.html`. The dashboard's built-in versions of these tools are separate; a fix to one side must be repeated on the other.
+- Benchmark Builder → Stress Tester hand-off goes through localStorage key `st_handoff_positions`.
 
 ### Page Router
 

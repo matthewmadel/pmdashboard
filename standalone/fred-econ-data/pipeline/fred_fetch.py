@@ -30,7 +30,7 @@ from pathlib import Path
 # ── Config ────────────────────────────────────────────────────────────────────
 
 API_KEY   = os.environ["FRED_API_KEY"]
-DATA_FILE = Path("economic_data.json") # where data is stored/read
+DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "economic_data.json"  # repo data/ folder
 BASE_URL  = "https://api.stlouisfed.org/fred/series/observations"
 
 # How far back to fetch on the very first run (if no existing data)

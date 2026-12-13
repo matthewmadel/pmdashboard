@@ -1,33 +1,30 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Benchmark Builder</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Cormorant+Garamond:wght@400;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script>
-  // ── Configuration ── the only lines to change when deploying this tool elsewhere.
-  window.TOOL_CONFIG = {
-    // Monthly index returns ({ as_of, benchmarks: [{ name, group, data: [{ d, r }] }] }),
-    // the same file Index Returns uses (built by index-returns/pipeline/convert_returns.py).
-    returnsUrl: '../../returns_data.json',
-    // Where the "→ Stress Tester" button sends the blend. Remove or set to null if the
-    // Stress Tester is not deployed next to this tool.
-    stressTesterUrl: '../stress-tester/index.html',
-  };
+  // Apply the saved theme before first paint (light unless the user picked dark).
+  try { if (localStorage.getItem('bb_theme') === 'dark') document.documentElement.removeAttribute('data-theme'); } catch (e) {}
 </script>
+<script src="config.js"></script>
+<script src="vendor/d3.v7.8.5.min.js"></script>
 <link rel="stylesheet" href="benchmark-builder.css">
 </head>
 <body>
+<div class="app">
+<header class="app-bar">
+  <div class="app-brand"><span class="app-mark">B</span><span class="app-name">Benchmark Builder</span><span class="app-tag">Custom blended benchmarks</span></div>
+  <div class="app-actions"><button class="theme-btn" onclick="themeNext()" title="Switch theme"><span class="theme-dot"></span><span id="theme-label">LIGHT</span></button></div>
+</header>
 <div class="tool-shell" id="page-benchmark-builder">
         <div class="page-header">
           <div class="page-title-group">
             <div class="page-title">Benchmark Builder <span class="page-title-badge">Custom</span></div>
             <div class="page-subtitle">Blend any indices from Index Returns · weights must sum to 100%</div>
           </div>
-          <div class="page-controls"><button class="theme-btn" onclick="themeNext()" title="Switch theme"><span class="theme-dot"></span><span id="theme-label">DARK</span></button></div>
+          <div class="page-controls"></div>
         </div>
         <div class="page-body" style="flex-direction:column;overflow:hidden;">
 
@@ -114,6 +111,7 @@
 
           </div>
         </div>
+</div>
 </div>
 <script src="benchmark-builder.js"></script>
 </body>

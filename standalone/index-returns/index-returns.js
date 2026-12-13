@@ -1,25 +1,24 @@
 /* ══════════════════════════════════════════════════════════════════════
-   INDEX RETURNS — standalone build
-   Carved out of the PM Dashboard (index.html). This folder is self-contained:
-   it loads only its own files, d3 from cdnjs, and the data file(s) named in
-   window.TOOL_CONFIG (see index.html).
+   INDEX RETURNS 
+   Self-contained: loads only files in this repo (config.js, vendor/d3,
+   and the data file(s) named in window.TOOL_CONFIG).
    Trailing, calendar-year and custom-period returns for monthly index series.
 ══════════════════════════════════════════════════════════════════════ */
 
 /* ══════════════════════════════════════════════════════════════════════
-   THEME  dark ↔ light  (same storage key as the dashboard, so they stay in sync)
+   THEME  light ↔ dark  (light is the default; choice stored per tool)
 ══════════════════════════════════════════════════════════════════════ */
-const THEME_KEY = 'pm_theme';
+const THEME_KEY = 'ir_theme';
 const THEMES = [
-  { key: 'dark',  label: 'DARK'  },
   { key: 'light', label: 'LIGHT' },
+  { key: 'dark',  label: 'DARK'  },
 ];
 let themeIdx = 0;
 
 function themeApply(idx) {
   const t = THEMES[idx];
   if (t.key === 'dark') document.documentElement.removeAttribute('data-theme');
-  else document.documentElement.setAttribute('data-theme', 'cream');
+  else document.documentElement.setAttribute('data-theme', 'light');
   const lbl = document.getElementById('theme-label');
   if (lbl) lbl.textContent = t.label;
   try { localStorage.setItem(THEME_KEY, t.key); } catch (e) {}
@@ -32,24 +31,24 @@ function themeNext() {
 }
 
 function themeInit() {
-  let saved = 'dark';
-  try { saved = localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) {}
+  let saved = 'light';
+  try { saved = localStorage.getItem(THEME_KEY) || 'light'; } catch (e) {}
   themeIdx = Math.max(0, THEMES.findIndex(t => t.key === saved));
   themeApply(themeIdx);
 }
 
 function chartColor(key) {
-  const light = document.documentElement.dataset.theme === 'cream';
+  const light = document.documentElement.dataset.theme === 'light';
   const map = {
-    line:       light ? '#1a5cc0'              : 'var(--amber)',
-    lineHex:    light ? '#1a5cc0'              : '#d4a44c',
-    area:       light ? 'rgba(26,92,192,0.10)' : 'rgba(212,164,76,0.12)',
+    line:       light ? '#0e8fa3'              : 'var(--amber)',
+    lineHex:    light ? '#0e8fa3'              : '#4cc9db',
+    area:       light ? 'rgba(14,143,163,0.1)' : 'rgba(76,201,219,0.14)',
     grid:       light ? 'rgba(0,0,0,0.07)'     : 'rgba(255,255,255,0.05)',
     zero:       light ? 'rgba(0,0,0,0.20)'     : 'rgba(255,255,255,0.15)',
     crosshair:  light ? 'rgba(0,0,0,0.15)'     : 'rgba(255,255,255,0.15)',
     axis:       light ? 'rgba(0,0,0,0.08)'     : 'rgba(255,255,255,0.08)',
     tickText:   light ? 'rgba(0,0,0,0.40)'     : 'rgba(255,255,255,0.30)',
-    tooltipVal: light ? '#1a5cc0'              : 'var(--amber)',
+    tooltipVal: light ? '#0e8fa3'              : 'var(--amber)',
     refLine:    light ? 'rgba(0,0,0,0.20)'     : 'rgba(255,255,255,0.20)',
     refText:    light ? 'rgba(0,0,0,0.30)'     : 'rgba(255,255,255,0.30)',
     recession:  light ? 'rgba(0,0,0,0.04)'     : 'rgba(255,255,255,0.03)',

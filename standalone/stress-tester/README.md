@@ -10,12 +10,33 @@ Replays a weighted portfolio of indices through historical stress periods using 
 
 | File | Purpose |
 |---|---|
-| `index.html` | Page layout, `TOOL_CONFIG` |
-| `stress-tester.css` | Styles (dark + light theme) |
-| `stress-tester.js` | Data loading, scenario math, charts (d3) |
+| `index.html` | Page layout and app bar |
+| `config.js` | `TOOL_CONFIG`: data locations (the only file to edit when deploying) |
+| `stress-tester.css` | Styles: design tokens, tool styles, app shell |
+| `stress-tester.js` | Data loading, calculations, charts |
+| `vendor/d3.v7.8.5.min.js` | d3 (bundled, so no CDN access is needed) |
+| `data/Returns.csv` | Source monthly index returns |
+| `data/returns_data.json` | Converted file the page loads |
+| `pipeline/convert_returns.py` | Rebuilds `data/returns_data.json` from `data/Returns.csv` |
 
-## Setup
+## Run it
 
-Set `returnsUrl` in `index.html` to a monthly index returns file (`returns_data.json`, the same format the Index Returns tool uses; see that tool's `pipeline/convert_returns.py`). Then serve the folder over HTTP and open `index.html`.
+```bash
+python -m http.server 8000
+# open http://localhost:8000
+```
 
-Positions are index names from that file. If the Benchmark Builder is deployed alongside, its "→ Stress Tester" button pre-loads a blend here (via the `st_handoff_positions` localStorage key).
+The page fetches `data/` over HTTP, so open it through a web server, not by double-clicking `index.html`.
+
+If the Benchmark Builder is served from the same site, its **→ Stress Tester** button pre-loads a blend here (localStorage key `st_handoff_positions`).
+
+## Refresh the data
+
+1. Update `data/Returns.csv`: column A has month-end dates (newest first), row 1 has index names, and the cells are percentages such as `-7.18%`. Group assignments and short display names live in `convert_returns.py`.
+2. Run `python pipeline/convert_returns.py`. It rewrites `data/returns_data.json`.
+
+Index return data is licensed by its providers (MSCI, S&P, FTSE Russell, Bloomberg, HFR, …); confirm the firm's licenses cover hosting it here.
+
+## Theme
+
+Light by default, with a dark option (stored in localStorage as `st_theme`). Colours are CSS variables at the top of `stress-tester.css`; `--accent` is this tool's colour. The app bar styles are in the **APP SHELL** section at the end of the file.

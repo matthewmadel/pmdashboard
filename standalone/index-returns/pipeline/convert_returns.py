@@ -19,8 +19,9 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-INPUT_FILE  = Path("Returns.csv")
-OUTPUT_FILE = Path("returns_data.json")
+DATA_DIR    = Path(__file__).resolve().parent.parent / "data"
+INPUT_FILE  = DATA_DIR / "Returns.csv"
+OUTPUT_FILE = DATA_DIR / "returns_data.json"
 
 # ── Short display names ───────────────────────────────────────────────────────
 

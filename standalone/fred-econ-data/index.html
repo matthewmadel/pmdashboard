@@ -1,31 +1,25 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FRED Econ Data</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Cormorant+Garamond:wght@400;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script>
-  // ── Configuration ── the only lines to change when deploying this tool elsewhere.
-  window.TOOL_CONFIG = {
-    // FRED series store produced by pipeline/fred_fetch.py ({ series: { ID: [{date, value}] } }).
-    dataUrl: '../../economic_data.json',
-  };
+  // Apply the saved theme before first paint (light unless the user picked dark).
+  try { if (localStorage.getItem('fred_theme') === 'dark') document.documentElement.removeAttribute('data-theme'); } catch (e) {}
 </script>
+<script src="config.js"></script>
+<script src="vendor/d3.v7.8.5.min.js"></script>
 <link rel="stylesheet" href="fred.css">
 </head>
 <body>
-<div id="app">
+<div id="app" class="app">
 
-  <!-- HEADER -->
-  <div id="header">
-    <div class="header-logo">FRED Econ Data<span>macro indicators</span></div>
-    <div class="header-right">
-      <button class="theme-btn" onclick="themeNext()" title="Switch theme"><span class="theme-dot"></span><span id="theme-label">DARK</span></button>
-    </div>
-  </div>
+  <!-- APP BAR -->
+  <header class="app-bar" id="header">
+    <div class="app-brand"><span class="app-mark">F</span><span class="app-name">FRED Econ Data</span><span class="app-tag">Macro indicators &amp; yield curve</span></div>
+    <div class="app-actions"><button class="theme-btn" onclick="themeNext()" title="Switch theme"><span class="theme-dot"></span><span id="theme-label">LIGHT</span></button></div>
+  </header>
 
   <div id="body">
 

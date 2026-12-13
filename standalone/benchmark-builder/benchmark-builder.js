@@ -1,25 +1,24 @@
 /* ══════════════════════════════════════════════════════════════════════
-   BENCHMARK BUILDER — standalone build
-   Carved out of the PM Dashboard (index.html). This folder is self-contained:
-   it loads only its own files, d3 from cdnjs, and the data file(s) named in
-   window.TOOL_CONFIG (see index.html).
+   BENCHMARK BUILDER 
+   Self-contained: loads only files in this repo (config.js, vendor/d3,
+   and the data file(s) named in window.TOOL_CONFIG).
    Blend index series into custom benchmarks (with period breaks) and view returns.
 ══════════════════════════════════════════════════════════════════════ */
 
 /* ══════════════════════════════════════════════════════════════════════
-   THEME  dark ↔ light  (same storage key as the dashboard, so they stay in sync)
+   THEME  light ↔ dark  (light is the default; choice stored per tool)
 ══════════════════════════════════════════════════════════════════════ */
-const THEME_KEY = 'pm_theme';
+const THEME_KEY = 'bb_theme';
 const THEMES = [
-  { key: 'dark',  label: 'DARK'  },
   { key: 'light', label: 'LIGHT' },
+  { key: 'dark',  label: 'DARK'  },
 ];
 let themeIdx = 0;
 
 function themeApply(idx) {
   const t = THEMES[idx];
   if (t.key === 'dark') document.documentElement.removeAttribute('data-theme');
-  else document.documentElement.setAttribute('data-theme', 'cream');
+  else document.documentElement.setAttribute('data-theme', 'light');
   const lbl = document.getElementById('theme-label');
   if (lbl) lbl.textContent = t.label;
   try { localStorage.setItem(THEME_KEY, t.key); } catch (e) {}
@@ -32,24 +31,24 @@ function themeNext() {
 }
 
 function themeInit() {
-  let saved = 'dark';
-  try { saved = localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) {}
+  let saved = 'light';
+  try { saved = localStorage.getItem(THEME_KEY) || 'light'; } catch (e) {}
   themeIdx = Math.max(0, THEMES.findIndex(t => t.key === saved));
   themeApply(themeIdx);
 }
 
 function chartColor(key) {
-  const light = document.documentElement.dataset.theme === 'cream';
+  const light = document.documentElement.dataset.theme === 'light';
   const map = {
-    line:       light ? '#1a5cc0'              : 'var(--amber)',
-    lineHex:    light ? '#1a5cc0'              : '#d4a44c',
-    area:       light ? 'rgba(26,92,192,0.10)' : 'rgba(212,164,76,0.12)',
+    line:       light ? '#c2620e'              : 'var(--amber)',
+    lineHex:    light ? '#c2620e'              : '#f0a050',
+    area:       light ? 'rgba(194,98,14,0.1)' : 'rgba(240,160,80,0.14)',
     grid:       light ? 'rgba(0,0,0,0.07)'     : 'rgba(255,255,255,0.05)',
     zero:       light ? 'rgba(0,0,0,0.20)'     : 'rgba(255,255,255,0.15)',
     crosshair:  light ? 'rgba(0,0,0,0.15)'     : 'rgba(255,255,255,0.15)',
     axis:       light ? 'rgba(0,0,0,0.08)'     : 'rgba(255,255,255,0.08)',
     tickText:   light ? 'rgba(0,0,0,0.40)'     : 'rgba(255,255,255,0.30)',
-    tooltipVal: light ? '#1a5cc0'              : 'var(--amber)',
+    tooltipVal: light ? '#c2620e'              : 'var(--amber)',
     refLine:    light ? 'rgba(0,0,0,0.20)'     : 'rgba(255,255,255,0.20)',
     refText:    light ? 'rgba(0,0,0,0.30)'     : 'rgba(255,255,255,0.30)',
     recession:  light ? 'rgba(0,0,0,0.04)'     : 'rgba(255,255,255,0.03)',
@@ -81,12 +80,7 @@ function bbOpenStressTester(positions) {
   const url = window.TOOL_CONFIG && window.TOOL_CONFIG.stressTesterUrl;
   if (!url) { alert('Stress Tester location is not configured (TOOL_CONFIG.stressTesterUrl).'); return; }
   try { localStorage.setItem(BB_ST_HANDOFF_KEY, JSON.stringify(positions)); } catch (e) {}
-  // Inside the dashboard's Tools Lab (?lab=1) let the lab switch tabs; otherwise navigate.
-  if (window.parent !== window && new URLSearchParams(location.search).has('lab')) {
-    window.parent.postMessage({ type: 'open-tool', tool: 'stress-tester' }, location.origin);
-  } else {
-    window.location.href = url;
-  }
+  window.location.href = url;
 }
 
 /* ══════════════════════════════════════════════════════════════════════
